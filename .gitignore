@@ -1,3 +1,17 @@
+# Credentials
+.env
+.env.*
+!.env.example
+
+# Generated files
+logs/
+data/raw/
+
+# Local environment
+.venv/
+__pycache__/
+.DS_Store
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
