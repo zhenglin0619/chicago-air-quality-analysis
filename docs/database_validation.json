@@ -1,0 +1,114 @@
+{
+  "description": "Offline Docker verification of the real seven-day sample; no new API download or cleaning.",
+  "first_import": {
+    "batch_id": "b77c7f557fe183908a119f5405d954cdc09079d9d1d8b6e78f01b6032c848672",
+    "measurements_sha256": "48486539ca00f75cf82f8f74317e93f3c0c2f8991a9a070f64319f7463662c8c",
+    "metadata_sha256": "9b323c5cc52dcc3ef3abe2e0a3992fc1c909d90c6dc3246655eba447e17a796f",
+    "scope": {
+      "sensors": [
+        2933,
+        2934,
+        12023512
+      ],
+      "date_from": "2026-11-01",
+      "date_to": "2026-11-07"
+    },
+    "input_rows": 21,
+    "inserted_rows": 21,
+    "unchanged_rows": 0,
+    "totals": {
+      "locations": 3,
+      "sensors": 3,
+      "daily_measurements": 21,
+      "import_batches": 1
+    },
+    "round_trip_verified_rows": 21,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "duplicate_sensor_dates": 0,
+    "units": [
+      "µg/m³"
+    ],
+    "sensors": [
+      {
+        "sensor_id": 2933,
+        "location_name": "CHI_COM",
+        "input_dates": 7,
+        "database_dates": 7,
+        "first_date": "2026-11-01",
+        "last_date": "2026-11-07",
+        "input_missing_dates": [],
+        "database_missing_dates": [],
+        "null_pm25": 0,
+        "review": [
+          {
+            "date": "2026-11-01",
+            "reasons": [
+              "coverage_inconsistent"
+            ]
+          }
+        ]
+      },
+      {
+        "sensor_id": 2934,
+        "location_name": "CHI_SP",
+        "input_dates": 7,
+        "database_dates": 7,
+        "first_date": "2026-11-01",
+        "last_date": "2026-11-07",
+        "input_missing_dates": [],
+        "database_missing_dates": [],
+        "null_pm25": 0,
+        "review": [
+          {
+            "date": "2026-11-01",
+            "reasons": [
+              "coverage_inconsistent"
+            ]
+          },
+          {
+            "date": "2026-11-03",
+            "reasons": [
+              "coverage_partial"
+            ]
+          }
+        ]
+      },
+      {
+        "sensor_id": 12023512,
+        "location_name": "CHI_WASH",
+        "input_dates": 7,
+        "database_dates": 7,
+        "first_date": "2026-11-01",
+        "last_date": "2026-11-07",
+        "input_missing_dates": [],
+        "database_missing_dates": [],
+        "null_pm25": 0,
+        "review": [
+          {
+            "date": "2026-11-01",
+            "reasons": [
+              "coverage_inconsistent"
+            ]
+          }
+        ]
+      }
+    ],
+    "note": "Review flags are retained, not cleaned. A row without a flag is not certified analysis-ready."
+  },
+  "repeat_import": {
+    "inserted_rows": 0,
+    "unchanged_rows": 21,
+    "totals": {
+      "locations": 3,
+      "sensors": 3,
+      "daily_measurements": 21,
+      "import_batches": 1
+    },
+    "round_trip_verified_rows": 21,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "duplicate_sensor_dates": 0
+  },
+  "offline_tests_passed": 12
+}

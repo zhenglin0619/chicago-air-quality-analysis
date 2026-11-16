@@ -6,6 +6,7 @@
 # Generated files
 logs/
 data/raw/
+data/database/
 
 # Local environment
 .venv/

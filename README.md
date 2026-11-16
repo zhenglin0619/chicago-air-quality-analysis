@@ -4,7 +4,7 @@ Exploring spatial and temporal patterns of PM2.5 across Chicago monitoring stati
 
 ## Run the station discovery script
 
-The current runnable step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. Data collection, database loading, and analysis described below are planned work.
+The station discovery step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. Daily-fetch and completeness scripts are also available. For the new, limited database step, see [basic checks and SQLite loading](docs/database_loading.md), including an offline seven-day example and Docker commands. Further cleaning, orchestration, and analysis remain future work.
 
 ### 1. Install the prerequisites
 
