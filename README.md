@@ -4,7 +4,7 @@ Exploring spatial and temporal patterns of PM2.5 across Chicago monitoring stati
 
 ## Run the station discovery script
 
-The station discovery step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. A separate [seven-day pilot](#validate-a-seven-day-pm25-sample) now checks actual daily measurements for three stations. Full-period collection, database loading, DAG orchestration, and exploratory analysis remain planned work.
+The station discovery step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. Daily-fetch and completeness scripts are also available. A separate [seven-day pilot](#validate-a-seven-day-pm25-sample) checks actual daily measurements for three stations. For database loading, see [basic checks and SQLite loading](docs/database_loading.md), including an offline seven-day example and Docker commands. Full-period collection, further cleaning, DAG orchestration, and exploratory analysis remain future work.
 
 ### 1. Install the prerequisites
 
