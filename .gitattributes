@@ -1,1 +1,3 @@
+# Preserve evidence bytes and deterministic replay outputs across platforms.
+data/samples/** -text
 tests/fixtures/database/*.csv -text
