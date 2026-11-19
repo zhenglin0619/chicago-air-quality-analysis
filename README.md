@@ -4,7 +4,7 @@ Exploring spatial and temporal patterns of PM2.5 across Chicago monitoring stati
 
 ## Run the station discovery script
 
-The current runnable step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. Data collection, database loading, and analysis described below are planned work.
+The station discovery step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. A separate [seven-day pilot](#validate-a-seven-day-pm25-sample) now checks actual daily measurements for three stations. Full-period collection, database loading, DAG orchestration, and exploratory analysis remain planned work.
 
 ### 1. Install the prerequisites
 
@@ -83,6 +83,88 @@ docker run --rm \
 - **API authentication error or `KeyError: 'results'`:** Check your API key and the latest file in `data/raw/`. The script currently expects a successful API response; an API error can cause this traceback.
 - **No CSV after an error:** Resolve the error and rerun. The CSV is written only after all pages have been processed.
 - **Results disappear after the run:** Include both `-v` options shown above so output is saved outside the container.
+
+## Validate a seven-day PM2.5 sample
+
+This pilot verifies CHI_COM (sensor 2933), CHI_SP (2934), and CHI_WASH
+(12023512) for **November 1–7, 2026, inclusive, in America/Chicago**.
+It verifies live location membership, coordinates, provider, pollutant, units,
+and sensor-level date bounds before requesting daily values. It does not
+infer continuous coverage from location or sensor date bounds.
+
+After configuring `.env`, rebuild and run from the repository root.
+These one-line commands work in PowerShell and Bash:
+
+```bash
+docker build -t chicago-air-quality .
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" chicago-air-quality python scripts/validate_sample.py
+```
+
+Each run writes a new timestamped directory under `data/raw/sample_validation/`.
+The original station-discovery script and `candidate_stations.csv` are not changed.
+An optional `--output-dir` must name a directory that does not already exist.
+`--start` and `--end` accept inclusive local dates, limited to seven days;
+the script never expands the date range or substitutes stations automatically.
+
+| File in each run | Contents |
+|---|---|
+| `raw/*.json` | Original API response bytes for locations, sensors, and daily pages |
+| `requests.json` | Request URLs, query parameters, status, retrieval times, and SHA-256 hashes; no authentication headers |
+| `manifest.json` | Date range, selection input, time zone, run mode, and completeness rule |
+| `selected_stations.csv` | Verified identities, coordinates, and **sensor-level** date bounds |
+| `daily_pm25.csv` | Returned daily values, original coverage fields, flags, and review reasons |
+| `validation.json` | Per-sensor missing/duplicate dates, units, and dates passing basic checks |
+
+The [committed pilot snapshot and findings](data/samples/2026-11-01_2026-11-07/README.md)
+contain 21 daily records. Reproduce its derived files **without a key or network**:
+
+```bash
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/validate_sample.py --replay data/samples/2026-11-01_2026-11-07
+```
+
+Replay validates response hashes and request parameters, then writes a new run
+directory. It uses the saved candidate selection, not today's discovery CSV.
+This supports reproduction of the snapshot even if the upstream API changes;
+new live runs can legitimately return different values.
+
+Run the focused offline tests:
+
+```bash
+docker run --rm --network none -v "${PWD}/tests:/app/tests:ro" chicago-air-quality python -m unittest discover -s tests -v
+```
+
+The script uses the OpenAQ `/v3/sensors/{sensor_id}/days` endpoint. This is the
+API's mean of hourly means, using time-ending hourly observations from 01:00
+through the following midnight in local time. Dates come from the returned
+period start converted with `America/Chicago`, not the UTC date or period end.
+The API's `value` is retained as returned; it is not replaced with `summary.avg`.
+
+For this pilot, `full` coverage conservatively requires observed and expected
+counts to match the actual local day's hours and both reported percentages to
+equal 100. This is an exploratory completeness check, not a regulatory rule.
+Missing coverage is `unknown`; mismatched counts or impossible percentages
+are `inconsistent`. Negative values, negative contributing minima, API flags,
+unit/parameter mismatches, invalid periods, and duplicate dates require review.
+Missing daily records remain absent; null values remain blank in CSV. Nothing
+is filled with zero, interpolated, or silently deduplicated.
+
+**Known issues in this snapshot:** November 1 spans 25 elapsed hours, while the
+API reports 24 expected/observed hours and 100% coverage for all three sensors.
+Those three rows require DST review. CHI_SP on November 3 has 18/24 hours (75%).
+All dates have records, but only 17 of 21 records pass the pilot's basic checks.
+
+Requests have 10-second connect and 45-second read timeouts, at least two seconds
+between request starts, and at most four attempts. Only timeouts, connection
+errors, HTTP 408/429, and selected 5xx responses retry. Authentication failures
+stop immediately. Server wait headers are respected; waits over 120 seconds,
+or a 429 without reset guidance, stop the run rather than retry early.
+Failed runs retain diagnostic responses but do not produce a success summary.
+
+References: [daily measurements and coverage](https://docs.openaq.org/resources/measurements),
+[daily endpoint](https://docs.openaq.org/api/operations/sensor_daily_get_v3_sensors__sensors_id__days_get),
+[time conventions](https://docs.openaq.org/using-the-api/dates-datetimes),
+[sensor metadata](https://docs.openaq.org/resources/sensors), and
+[rate limits](https://docs.openaq.org/using-the-api/rate-limits).
 
 ## Project Overview
 
