@@ -1,0 +1,103 @@
+[
+  {
+    "location_name": "CHI_COM",
+    "sensor_id": 2933,
+    "rows": 7,
+    "distinct_dates": 7,
+    "missing_dates": [],
+    "duplicate_dates": [],
+    "units": [
+      "µg/m³"
+    ],
+    "full_coverage_dates": [
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07"
+    ],
+    "dates_passing_basic_checks": [
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07"
+    ],
+    "review": [
+      {
+        "date": "2026-11-01",
+        "reasons": "coverage_inconsistent"
+      }
+    ]
+  },
+  {
+    "location_name": "CHI_SP",
+    "sensor_id": 2934,
+    "rows": 7,
+    "distinct_dates": 7,
+    "missing_dates": [],
+    "duplicate_dates": [],
+    "units": [
+      "µg/m³"
+    ],
+    "full_coverage_dates": [
+      "2026-11-02",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07"
+    ],
+    "dates_passing_basic_checks": [
+      "2026-11-02",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07"
+    ],
+    "review": [
+      {
+        "date": "2026-11-01",
+        "reasons": "coverage_inconsistent"
+      },
+      {
+        "date": "2026-11-03",
+        "reasons": "coverage_partial"
+      }
+    ]
+  },
+  {
+    "location_name": "CHI_WASH",
+    "sensor_id": 12023512,
+    "rows": 7,
+    "distinct_dates": 7,
+    "missing_dates": [],
+    "duplicate_dates": [],
+    "units": [
+      "µg/m³"
+    ],
+    "full_coverage_dates": [
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07"
+    ],
+    "dates_passing_basic_checks": [
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07"
+    ],
+    "review": [
+      {
+        "date": "2026-11-01",
+        "reasons": "coverage_inconsistent"
+      }
+    ]
+  }
+]
