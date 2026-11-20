@@ -6,10 +6,17 @@ import argparse
 import csv
 import time
 
+try:
+    from .fetch_measurements import request_with_retry
+except ImportError:
+    from fetch_measurements import request_with_retry
+
 
 def get_station_data(bbox):
 
     API_KEY = os.environ.get("OPENAQ_API_KEY")
+    if not API_KEY or API_KEY.strip() == "your_key_here":
+        raise ValueError("Set OPENAQ_API_KEY before discovering stations")
     BASE_URL = "https://api.openaq.org/v3/locations"
 
     # ensure necessary directories exist
@@ -30,12 +37,13 @@ def get_station_data(bbox):
             "order_by": "id"
         }
 
-        response = requests.get(BASE_URL, params=params, headers=headers)
-        data = response.json()
+        data = request_with_retry(BASE_URL, params, headers)
 
         with open(f"data/raw/stations_{timestamp}_page_{page}.json", "w") as f:
             json.dump(data, f, indent=2)
 
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise ValueError("API response has no results list")
         locations = data["results"]
         for location in locations:
             for sensor in location.get("sensors", []):
@@ -48,6 +56,7 @@ def get_station_data(bbox):
                     "location_name": location.get("name"),
                     "locality": location.get("locality"),
                     "sensor_id": sensor["id"],
+                    "parameter": parameter.get("name"),
                     "unit": parameter.get("units"),
                     "timezone": location.get("timezone"),
                     "latitude": (location.get("coordinates") or {}).get("latitude"),
@@ -66,7 +75,10 @@ def get_station_data(bbox):
             break
         time.sleep(1.1)
 
-    fields = ["location_id", "location_name", "locality", "sensor_id", "unit",
+    else:
+        raise RuntimeError("Pagination limit reached; refusing incomplete results")
+
+    fields = ["location_id", "location_name", "locality", "sensor_id", "parameter", "unit",
               "timezone", "latitude", "longitude", "is_monitor", "provider",
               "location_first_utc", "location_last_utc"]
 
