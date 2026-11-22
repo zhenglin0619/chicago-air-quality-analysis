@@ -89,7 +89,9 @@ def fetch_sensor(sensor_id, date_from, date_to, headers, timestamp):
         with open(f"data/raw/days_{timestamp}_sensor_{sensor_id}_page_{page}.json", "w") as f:
             json.dump(data, f, indent=2)
 
-        results = data.get("results", [])
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise ValueError("API response has no results list")
+        results = data["results"]
         for day in results:
             rows.append(parse_day(sensor_id, day))
 
@@ -100,6 +102,9 @@ def fetch_sensor(sensor_id, date_from, date_to, headers, timestamp):
         time.sleep(SLEEP_SECONDS)
         if len(results) < PAGE_LIMIT:
             break
+
+    else:
+        raise RuntimeError("Pagination limit reached; refusing incomplete results")
 
     return rows
 
