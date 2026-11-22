@@ -1,0 +1,93 @@
+{
+  "pr2_reported_rows": 3536,
+  "reproduced_two_year_rows": 3536,
+  "raw_records_checked": 3536,
+  "raw_export_key_sets_match": true,
+  "pr2_three_month_rows": 450,
+  "existing_three_month_rows": 450,
+  "primary_cleaned_rows": 450,
+  "expected_three_month_rows": 450,
+  "missing_from_our_download": [],
+  "extra_in_our_download": [],
+  "missing_expected_dates_pr2": [],
+  "missing_expected_dates_ours": [],
+  "cleaned_key_sets_match": true,
+  "full_download_out_of_scope": [],
+  "compared_fields": [
+    "sensor_id",
+    "date",
+    "datetime_from_utc",
+    "value",
+    "min",
+    "median",
+    "max",
+    "observed_hours",
+    "expected_hours",
+    "percent_coverage",
+    "has_flags"
+  ],
+  "field_mismatches": [],
+  "cleaned_value_mismatches": [],
+  "per_sensor": [
+    {
+      "sensor_id": 2933,
+      "station": "CHI_COM",
+      "two_year_rows": 682,
+      "three_month_rows": 90,
+      "months": {
+        "2025-12": 31,
+        "2026-01": 31,
+        "2026-02": 28
+      }
+    },
+    {
+      "sensor_id": 2070,
+      "station": "ALSIP",
+      "two_year_rows": 700,
+      "three_month_rows": 90,
+      "months": {
+        "2025-12": 31,
+        "2026-01": 31,
+        "2026-02": 28
+      }
+    },
+    {
+      "sensor_id": 2934,
+      "station": "CHI_SP",
+      "two_year_rows": 725,
+      "three_month_rows": 90,
+      "months": {
+        "2025-12": 31,
+        "2026-01": 31,
+        "2026-02": 28
+      }
+    },
+    {
+      "sensor_id": 3277,
+      "station": "Cicero Liberty",
+      "two_year_rows": 726,
+      "three_month_rows": 90,
+      "months": {
+        "2025-12": 31,
+        "2026-01": 31,
+        "2026-02": 28
+      }
+    },
+    {
+      "sensor_id": 2087664,
+      "station": "SCHILPRK",
+      "two_year_rows": 703,
+      "three_month_rows": 90,
+      "months": {
+        "2025-12": 31,
+        "2026-01": 31,
+        "2026-02": 28
+      }
+    }
+  ],
+  "source_sha256": {
+    "raw/pr2_comparison/two_year_recheck/download/daily_measurements.csv": "61772180f184ac8eae59f2dc87b0eacd49660ccb1b937907dd95caa5c4568369",
+    "raw/three_month_validation/2025-12_2026-02/daily_measurements.csv": "9b0380979a3ec7b1adef443a6fd9ad1a96282f2fabe65c7b769e26fe58770617",
+    "cleaning/three_month/a118477d77a28f00e719c91db1975a0e4e847a15ecf45f0822b22853f408b97c/analysis_ready.csv": "cc560d665bf5665d0a5157cd2f2d6058f19c39d2b98a9e6ecf04fe76d0f51755"
+  }
+}
