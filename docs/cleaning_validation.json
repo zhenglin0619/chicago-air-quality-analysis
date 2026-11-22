@@ -1,0 +1,123 @@
+{
+  "validation_date": "2026-11-22",
+  "network": "disabled for all runs",
+  "tests_passed": 37,
+  "verification": {
+    "run_id": "f282f592f051ba9322d3dc3d2e8a014b3d9bffa8ca98d480a57b3f03a7fab44a",
+    "policy": {
+      "min_coverage": 100.0,
+      "percentage_tolerance": 1,
+      "provisional": true,
+      "timezone": "America/Chicago",
+      "version": "pilot-conservative-v1"
+    },
+    "scope": {
+      "date_from": "2026-11-01",
+      "date_to": "2026-11-07",
+      "sensors": [
+        2933,
+        2934,
+        12023512
+      ]
+    },
+    "source_rows": 21,
+    "status_counts": {
+      "accepted": 17,
+      "review": 3,
+      "excluded": 1
+    },
+    "source_csv_sha256": "48486539ca00f75cf82f8f74317e93f3c0c2f8991a9a070f64319f7463662c8c",
+    "raw_records_cross_checked": 21,
+    "sql_python_matches": 21,
+    "duplicate_sensor_dates": 0,
+    "units": [
+      "µg/m³"
+    ],
+    "sensors": [
+      {
+        "sensor_id": 2933,
+        "location_name": "CHI_COM",
+        "dates_present": 7,
+        "first_date": "2026-11-01",
+        "last_date": "2026-11-07",
+        "missing_dates": [],
+        "status_counts": {
+          "accepted": 6,
+          "review": 1,
+          "excluded": 0
+        },
+        "null_pm25": 0
+      },
+      {
+        "sensor_id": 2934,
+        "location_name": "CHI_SP",
+        "dates_present": 7,
+        "first_date": "2026-11-01",
+        "last_date": "2026-11-07",
+        "missing_dates": [],
+        "status_counts": {
+          "accepted": 5,
+          "review": 1,
+          "excluded": 1
+        },
+        "null_pm25": 0
+      },
+      {
+        "sensor_id": 12023512,
+        "location_name": "CHI_WASH",
+        "dates_present": 7,
+        "first_date": "2026-11-01",
+        "last_date": "2026-11-07",
+        "missing_dates": [],
+        "status_counts": {
+          "accepted": 6,
+          "review": 1,
+          "excluded": 0
+        },
+        "null_pm25": 0
+      }
+    ],
+    "review_and_exclusions": [
+      {
+        "run_id": "f282f592f051ba9322d3dc3d2e8a014b3d9bffa8ca98d480a57b3f03a7fab44a",
+        "sensor_id": 2933,
+        "date_local": "2026-11-01",
+        "status": "review",
+        "reasons_json": "[\"coverage_inconsistent\",\"prior_review_unresolved\"]",
+        "local_day_hours": 25.0
+      },
+      {
+        "run_id": "f282f592f051ba9322d3dc3d2e8a014b3d9bffa8ca98d480a57b3f03a7fab44a",
+        "sensor_id": 2934,
+        "date_local": "2026-11-01",
+        "status": "review",
+        "reasons_json": "[\"coverage_inconsistent\",\"prior_review_unresolved\"]",
+        "local_day_hours": 25.0
+      },
+      {
+        "run_id": "f282f592f051ba9322d3dc3d2e8a014b3d9bffa8ca98d480a57b3f03a7fab44a",
+        "sensor_id": 2934,
+        "date_local": "2026-11-03",
+        "status": "excluded",
+        "reasons_json": "[\"below_coverage_threshold\"]",
+        "local_day_hours": 24.0
+      },
+      {
+        "run_id": "f282f592f051ba9322d3dc3d2e8a014b3d9bffa8ca98d480a57b3f03a7fab44a",
+        "sensor_id": 12023512,
+        "date_local": "2026-11-01",
+        "status": "review",
+        "reasons_json": "[\"coverage_inconsistent\",\"prior_review_unresolved\"]",
+        "local_day_hours": 25.0
+      }
+    ],
+    "note": "Provisional pilot screening only. Accepted means eligible under these rules, not certified scientific validity."
+  },
+  "source_tables_unchanged": true,
+  "repeat_run": true,
+  "csv_hashes_unchanged": true,
+  "export_sha256": {
+    "quality_results.csv": "CFEF9CDB57BF556C4E452943F2A6F2768598C1F541185D861E068992CFB94C8A",
+    "analysis_ready.csv": "9D76B3FC4CFB96CA8A2E41BFD456C52F2A69B91842AEF0BCEE182356C991D63E"
+  }
+}
