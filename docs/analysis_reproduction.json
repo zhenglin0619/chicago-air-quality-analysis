@@ -1,0 +1,113 @@
+{
+  "csv_comparisons": [
+    {
+      "byte_equal": true,
+      "all_non_batch_fields_equal": true,
+      "rows": 10,
+      "file": "correlations.csv"
+    },
+    {
+      "byte_equal": false,
+      "all_non_batch_fields_equal": true,
+      "rows": 450,
+      "file": "daily_values.csv"
+    },
+    {
+      "byte_equal": true,
+      "all_non_batch_fields_equal": true,
+      "rows": 90,
+      "file": "date_summary.csv"
+    },
+    {
+      "byte_equal": false,
+      "all_non_batch_fields_equal": true,
+      "rows": 10,
+      "file": "event_comparison.csv"
+    },
+    {
+      "byte_equal": true,
+      "all_non_batch_fields_equal": true,
+      "rows": 15,
+      "file": "monthly_summary.csv"
+    },
+    {
+      "byte_equal": true,
+      "all_non_batch_fields_equal": true,
+      "rows": 900,
+      "file": "paired_daily.csv"
+    },
+    {
+      "byte_equal": true,
+      "all_non_batch_fields_equal": true,
+      "rows": 5,
+      "file": "station_summary.csv"
+    },
+    {
+      "byte_equal": false,
+      "all_non_batch_fields_equal": true,
+      "rows": 10,
+      "file": "trace_examples.csv"
+    }
+  ],
+  "publication": "Verification was completed locally before the user authorized a new analysis PR to develop; no merge.",
+  "source_code_commit": "51f3e5f plus local uncommitted analysis changes",
+  "figure_comparisons": [
+    {
+      "byte_equal": true,
+      "sha256": "5e0effcd2e3df977214b51677e60f67a71b98c4b2f2bf5fd5db2619b3d39420f",
+      "file": "daily_timeseries.png"
+    },
+    {
+      "byte_equal": true,
+      "sha256": "96664c397dde5d8e1d27375c1810eb1bd7ceb4d097f3420710de194e286fcd92",
+      "file": "monthly_means.png"
+    },
+    {
+      "byte_equal": true,
+      "sha256": "481510dd0f341ee032b5a4b39688a3587297fb104a0698fd0324806feacb782b",
+      "file": "selected_dates.png"
+    },
+    {
+      "byte_equal": true,
+      "sha256": "e97275e7e820f84ce2a4e0d698de3fa2f2e50afd527a969b5327ea6a62cc1e21",
+      "file": "station_correlations.png"
+    },
+    {
+      "byte_equal": true,
+      "sha256": "b1ef178cbb9f1af25fb21b1c5a3ba9930ae0fce933e936a7bbcef610ba0f9a25",
+      "file": "station_distribution.png"
+    }
+  ],
+  "lineage_note": "New import source references produce different source_batch_id values. All other CSV fields match exactly; this is provenance, not a concentration change.",
+  "status": "passed",
+  "clean_environment": {
+    "steps": [
+      "Replay saved real API responses",
+      "Load new SQLite database",
+      "Clean with 75% policy",
+      "Analyze",
+      "Standalone verification",
+      "Run all offline tests"
+    ],
+    "credential_file_present": false,
+    "api_key_used": false,
+    "existing_database_used": false,
+    "live_api_refetch_in_this_run": false,
+    "network_during_workflow": "disabled",
+    "method": "Fresh explicit source export, new no-cache Docker build, empty database/output state"
+  },
+  "repository_tests_passed": 47,
+  "snapshot_replay_byte_matches": [
+    "daily_pm25.csv",
+    "daily_measurements.csv",
+    "selected_stations.csv",
+    "requests.json",
+    "validation.json"
+  ],
+  "final_label_only_analysis_tests_passed": 6,
+  "final_local_report": "data/analysis/winter_75_readable/report.html",
+  "final_clean_report": "data/repro_check/winter_75_clean/data/workflow/analysis_readable/report.html",
+  "final_clean_html_and_findings_byte_equal": true,
+  "publication_snapshot": "docs/results/winter_75",
+  "publication_focused_tests_passed": 6
+}

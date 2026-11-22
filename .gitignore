@@ -8,6 +8,9 @@ logs/
 data/raw/
 data/database/
 data/cleaning/
+data/analysis/
+data/workflow/
+data/repro_check/
 
 # Local environment
 .venv/
