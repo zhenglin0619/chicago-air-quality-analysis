@@ -51,9 +51,9 @@ Both existing measurement export layouts are supported:
 
 Metadata must contain `sensor_id`, `location_id`, `location_name`, `parameter`,
 `unit`, `latitude`, `longitude`, and `timezone`. The example's
-`selected_stations.csv` satisfies this contract. The discovery CSV alone does
-not include an explicit `parameter` column and is intentionally not accepted
-as verified metadata. Obtain verified sensor metadata before loading other
+`selected_stations.csv` satisfies this contract. Older discovery CSVs lack an explicit `parameter` column and are rejected.
+New discovery exports include it, but this alone does not establish verified
+sensor metadata. Obtain verified sensor metadata before loading other
 sensors; do not assume location date bounds prove sensor data availability.
 Any additional metadata columns, including sensor-specific date bounds, are
 retained verbatim in `sensors.metadata_json`.

@@ -242,3 +242,30 @@ Specific libraries and the database system will be documented as implementation 
 Data are accessed through OpenAQ. Original providers and applicable attribution requirements will be documented once the stations are selected.
 
 Any repository code license applies only to original project code. Third-party data remain subject to their respective terms and licenses.
+
+
+## Compare coverage for an explicit scope
+
+The completeness report requires the same sensors and inclusive local dates used
+for the measurement export. For example, after fetching the five default sensors:
+
+```bash
+python scripts/check_completeness.py --sensors 2933 2070 2934 3277 2087664 --date-from 2024-11-01 --date-to 2026-10-31
+```
+
+Run this inside the existing Docker image by placing the command after the image
+name in the documented `docker run` invocation. Mount `data` to persist results.
+The report writes `completeness_by_month.csv`, `completeness_windows.csv`, and
+`quality_counts.csv`. Monthly columns use sensor IDs; printed labels include names.
+Absent sensors and missing months count as zero. Duplicate sensor/date records,
+out-of-scope rows, and invalid coverage percentages are rejected. Partial boundary
+months use only requested days as their denominator and are excluded from complete
+three-month rankings. Coverage attainment is separate from concentration/flag review;
+it is not certification that an observation is suitable for analysis.
+
+Station discovery now exports the pollutant `parameter` from returned metadata.
+Existing candidate CSVs are not rewritten automatically. Discovery metadata still
+requires source/sensor verification before database loading; the seven-day pilot
+provides verified metadata for its three sensors only. Use consistent sensor IDs,
+units, dates, and verified metadata across collection and loading. The team still
+needs to choose the final station set, analysis period, and quality policy.
