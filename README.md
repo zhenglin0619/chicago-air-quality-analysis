@@ -16,9 +16,9 @@ report, five figures, CSVs and verification evidence; no execution is needed to
 read the insights on GitHub.
 
 **Review branch:** `feature/winter-pm25-analysis`, targeting `develop`. This work
-builds on the unmerged preparation in [PR #7](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/7).
-Review/merge #7 first; this PR does not merge it automatically. Do not assume
-`main` or `develop` already contains these changes. To get this review version:
+builds on the merged preparation in [PR #7](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/7).
+PR #7 is already merged. Do not assume
+`main` or `develop` already contains the analysis changes. To get this review version:
 
 ```powershell
 git clone --branch feature/winter-pm25-analysis https://github.com/zhenglin0619/chicago-air-quality-analysis.git
@@ -187,3 +187,30 @@ Data are accessed through OpenAQ with AirNow provider metadata. Original respons
 provider attribution and licensing are retained in the [saved snapshot](data/samples/2025-12-01_2026-02-28/README.md).
 A repository code license does not replace third-party data terms. The earlier
 [seven-day pilot](docs/data_cleaning.md) remains a separate historical example.
+
+
+## Compare coverage for an explicit scope
+
+The completeness report requires the same sensors and inclusive local dates used
+for the measurement export. For example, after fetching the five default sensors:
+
+```bash
+python scripts/check_completeness.py --sensors 2933 2070 2934 3277 2087664 --date-from 2024-11-01 --date-to 2026-10-31
+```
+
+Run this inside the existing Docker image by placing the command after the image
+name in the documented `docker run` invocation. Mount `data` to persist results.
+The report writes `completeness_by_month.csv`, `completeness_windows.csv`, and
+`quality_counts.csv`. Monthly columns use sensor IDs; printed labels include names.
+Absent sensors and missing months count as zero. Duplicate sensor/date records,
+out-of-scope rows, and invalid coverage percentages are rejected. Partial boundary
+months use only requested days as their denominator and are excluded from complete
+three-month rankings. Coverage attainment is separate from concentration/flag review;
+it is not certification that an observation is suitable for analysis.
+
+Station discovery now exports the pollutant `parameter` from returned metadata.
+Existing candidate CSVs are not rewritten automatically. Discovery metadata still
+requires source/sensor verification before database loading; the seven-day pilot and the committed winter snapshot
+provide verified metadata for their respective sensors. Use consistent sensor IDs,
+units, dates, and verified metadata across collection and loading. The winter station set and period are explicit above; scientific acceptance
+of the quality policy remains a team decision.
