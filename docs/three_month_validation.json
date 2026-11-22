@@ -1,0 +1,218 @@
+{
+  "scope": {
+    "start": "2025-12-01",
+    "end": "2026-02-28",
+    "timezone": "America/Chicago",
+    "sensor_ids": [
+      2933,
+      2070,
+      2934,
+      3277,
+      2087664
+    ],
+    "expected_sensor_dates": 450,
+    "actual_sensor_dates": 450
+  },
+  "collaboration": {
+    "station_period_basis": "PR #2 recommendation, explicitly confirmed by the user",
+    "completeness_reference": "PR #5",
+    "pr5_commit": "de99b286805bf5ff22b5d188b92638be60e10946",
+    "primary_threshold": 75,
+    "reason": "Use the teammate coverage threshold plus independent quality checks. All 22 non-full days have 22 or 23 of 24 reported observations and no additional detected quality issues. Keep the 100% alternative for sensitivity checks.",
+    "publication": "Prepared for a replacement three-month pull request; generated databases and exports remain local."
+  },
+  "tests": {
+    "repository_tests_passed": 41,
+    "pr5_completeness_tests_passed": 5,
+    "offline_replay_matching_files": [
+      "daily_pm25.csv",
+      "daily_measurements.csv",
+      "selected_stations.csv",
+      "validation.json",
+      "requests.json"
+    ],
+    "source_tables_unchanged": true,
+    "repeat_csv_bytes_unchanged": true
+  },
+  "coverage": {
+    "reported_min_percent": 92,
+    "full_days": 428,
+    "days_with_23_of_24_observations": 21,
+    "days_with_22_of_24_observations": 1
+  },
+  "source_csv_sha256": "34EA9C71098A6E8F8BC1E62F6E95A9A2F4CA78A541FB8F368EBDEB46BA8310B2",
+  "policies": [
+    {
+      "threshold": 75,
+      "run_id": "a118477d77a28f00e719c91db1975a0e4e847a15ecf45f0822b22853f408b97c",
+      "status_counts": {
+        "accepted": 450,
+        "review": 0,
+        "excluded": 0
+      },
+      "sensors": [
+        {
+          "sensor_id": 2070,
+          "location_name": "ALSIP",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 90,
+            "review": 0,
+            "excluded": 0
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 2933,
+          "location_name": "CHI_COM",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 90,
+            "review": 0,
+            "excluded": 0
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 2934,
+          "location_name": "CHI_SP",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 90,
+            "review": 0,
+            "excluded": 0
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 3277,
+          "location_name": "Cicero Liberty",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 90,
+            "review": 0,
+            "excluded": 0
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 2087664,
+          "location_name": "SCHILPRK",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 90,
+            "review": 0,
+            "excluded": 0
+          },
+          "null_pm25": 0
+        }
+      ],
+      "sql_python_matches": 450,
+      "raw_records_cross_checked": 450,
+      "repeat_run_verified": true,
+      "pr5_monthly_cells_cross_checked": 15,
+      "analysis_csv_sha256": "CC560D665BF5665D0A5157CD2F2D6058F19C39D2B98A9E6ECF04FE76D0F51755"
+    },
+    {
+      "threshold": 100,
+      "run_id": "6f516a2e0d6b0059c8254c47dc38aaf669d839b87a66a57c61f94c1d44dbc50a",
+      "status_counts": {
+        "accepted": 428,
+        "review": 0,
+        "excluded": 22
+      },
+      "sensors": [
+        {
+          "sensor_id": 2070,
+          "location_name": "ALSIP",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 83,
+            "review": 0,
+            "excluded": 7
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 2933,
+          "location_name": "CHI_COM",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 82,
+            "review": 0,
+            "excluded": 8
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 2934,
+          "location_name": "CHI_SP",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 86,
+            "review": 0,
+            "excluded": 4
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 3277,
+          "location_name": "Cicero Liberty",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 90,
+            "review": 0,
+            "excluded": 0
+          },
+          "null_pm25": 0
+        },
+        {
+          "sensor_id": 2087664,
+          "location_name": "SCHILPRK",
+          "dates_present": 90,
+          "first_date": "2025-12-01",
+          "last_date": "2026-02-28",
+          "missing_dates": [],
+          "status_counts": {
+            "accepted": 87,
+            "review": 0,
+            "excluded": 3
+          },
+          "null_pm25": 0
+        }
+      ],
+      "sql_python_matches": 450,
+      "raw_records_cross_checked": 450,
+      "repeat_run_verified": true,
+      "pr5_monthly_cells_cross_checked": 15,
+      "analysis_csv_sha256": "889C10C3A2D2A2B3F594A2D2524F4B61AFAFB49ACFEDE077B16648CF6EB50FB9"
+    }
+  ]
+}

@@ -224,10 +224,10 @@ def summarize(rows, stations, start, end):
     return output
 
 
-def run(args):
+def run(args, sensors=SENSORS, max_days=7, output_root="data/raw/sample_validation", strict_scope=False):
     start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
-    if not 0 <= (end - start).days <= 6:
-        raise ValueError("This pilot supports one to seven days only")
+    if not 0 <= (end - start).days < max_days:
+        raise ValueError(f"This collector supports one to {max_days} days only")
     if args.replay:
         manifest = json.loads((args.replay / "manifest.json").read_text(encoding="utf-8"))
         if [args.start, args.end] != [manifest["start"], manifest["end"]]:
@@ -235,10 +235,10 @@ def run(args):
         candidates = manifest["candidates"]
     else:
         with args.candidates.open(encoding="utf-8-sig", newline="") as stream:
-            candidates = [r for r in csv.DictReader(stream) if int(r["sensor_id"]) in SENSORS]
-    if len(candidates) != 3 or {int(r["sensor_id"]) for r in candidates} != set(SENSORS):
-        raise ValueError("Candidate CSV must contain the three pilot sensors exactly once")
-    output = args.output_dir or Path("data/raw/sample_validation") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+            candidates = [r for r in csv.DictReader(stream) if int(r["sensor_id"]) in sensors]
+    if len(candidates) != len(sensors) or {int(r["sensor_id"]) for r in candidates} != set(sensors):
+        raise ValueError("Candidate CSV must contain each selected sensor exactly once")
+    output = args.output_dir or Path(output_root) / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     output.mkdir(parents=True, exist_ok=False)
     (output / "raw").mkdir()
     write_json(output / "manifest.json", {"start": args.start, "end": args.end,
@@ -279,6 +279,8 @@ def run(args):
                                  {"date_from": args.start, "date_to": args.end, "limit": 100, "page": page})
             for record in records:
                 row = normalize(record, station)
+                if strict_scope and not args.start <= row["date_local"] <= args.end:
+                    raise ValueError(f"API returned an out-of-scope local date for sensor {sid}; inspect saved response")
                 if args.start <= row["date_local"] <= args.end:
                     rows.append(row)
             if len(records) < 100:
@@ -296,6 +298,7 @@ def run(args):
               f"{len(result['dates_passing_basic_checks'])} pass basic checks; "
               f"missing={result['missing_dates']}; review={result['review']}")
     print("Saved to " + str(output))
+    return output
 
 
 def main():
