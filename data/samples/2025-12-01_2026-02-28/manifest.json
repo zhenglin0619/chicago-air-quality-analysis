@@ -1,0 +1,81 @@
+{
+  "start": "2025-12-01",
+  "end": "2026-02-28",
+  "timezone": "America/Chicago",
+  "candidates": [
+    {
+      "location_id": "424",
+      "location_name": "CHI_COM",
+      "locality": "Chicago-Naperville-Joliet",
+      "sensor_id": "2933",
+      "unit": "µg/m³",
+      "timezone": "America/Chicago",
+      "latitude": "41.7547",
+      "longitude": "-87.7136",
+      "is_monitor": "True",
+      "provider": "AirNow",
+      "location_first_utc": "2016-03-06T20:00:00Z",
+      "location_last_utc": "2026-11-13T23:00:00Z"
+    },
+    {
+      "location_id": "1153",
+      "location_name": "ALSIP",
+      "locality": "Chicago-Naperville-Joliet",
+      "sensor_id": "2070",
+      "unit": "µg/m³",
+      "timezone": "America/Chicago",
+      "latitude": "41.6708",
+      "longitude": "-87.7325",
+      "is_monitor": "True",
+      "provider": "AirNow",
+      "location_first_utc": "2016-03-06T20:00:00Z",
+      "location_last_utc": "2026-11-13T23:00:00Z"
+    },
+    {
+      "location_id": "1657",
+      "location_name": "CHI_SP",
+      "locality": "Chicago-Naperville-Joliet",
+      "sensor_id": "2934",
+      "unit": "µg/m³",
+      "timezone": "America/Chicago",
+      "latitude": "41.9136",
+      "longitude": "-87.7239",
+      "is_monitor": "True",
+      "provider": "AirNow",
+      "location_first_utc": "2016-03-11T16:00:00Z",
+      "location_last_utc": "2026-11-13T23:00:00Z"
+    },
+    {
+      "location_id": "1856",
+      "location_name": "Cicero Liberty",
+      "locality": "Chicago-Naperville-Joliet",
+      "sensor_id": "3277",
+      "unit": "µg/m³",
+      "timezone": "America/Chicago",
+      "latitude": "41.864329",
+      "longitude": "-87.748826",
+      "is_monitor": "True",
+      "provider": "AirNow",
+      "location_first_utc": "2016-03-06T20:00:00Z",
+      "location_last_utc": "2026-11-13T23:00:00Z"
+    },
+    {
+      "location_id": "2085",
+      "location_name": "SCHILPRK",
+      "locality": "Chicago-Naperville-Joliet",
+      "sensor_id": "2087664",
+      "unit": "µg/m³",
+      "timezone": "America/Chicago",
+      "latitude": "41.965",
+      "longitude": "-87.8761",
+      "is_monitor": "True",
+      "provider": "AirNow",
+      "location_first_utc": "2016-03-06T20:00:00Z",
+      "location_last_utc": "2026-11-13T23:00:00Z"
+    }
+  ],
+  "created_at_utc": "2026-11-22T21:23:32.452957+00:00",
+  "mode": "live",
+  "daily_endpoint": "/v3/sensors/{sensor_id}/days",
+  "completeness_rule": "Full hourly count for actual local day, both API percentages 100; not a regulatory validity claim"
+}

@@ -4,7 +4,7 @@ Exploring spatial and temporal patterns of PM2.5 across Chicago monitoring stati
 
 ## Run the station discovery script
 
-For the limited cleaning step after pilot database loading, see [pilot cleaning and independent verification](docs/data_cleaning.md). It preserves the original observations and creates a separately verified, provisional analysis subset; it does not clean the final three-month dataset.
+For the five-station December 2025-February 2026 dataset, see [three-month cleaning and independent verification](docs/three_month_cleaning.md). The committed 450-record snapshot can be loaded and checked offline. The primary 75% coverage policy retains 450 records; the 100% comparison retains 428. Both preserve original observations and source evidence. The [seven-day pilot](docs/data_cleaning.md) remains available as a smaller example.
 
 The station discovery step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. Daily-fetch and completeness scripts are also available. A separate [seven-day pilot](#validate-a-seven-day-pm25-sample) checks actual daily measurements for three stations. For database loading, see [basic checks and SQLite loading](docs/database_loading.md), including an offline seven-day example and Docker commands. Full-period collection, further cleaning, DAG orchestration, and exploratory analysis remain future work.
 

@@ -1,5 +1,10 @@
 # Pilot cleaning and independent verification
 
+This page documents the original seven-day example and shared rule implementation.
+For the completed five-station, 90-day data preparation step, use
+[three-month cleaning](three_month_cleaning.md). Its primary threshold is explicitly
+set to 75%; the CLI's historical default remains 100% for backward compatibility.
+
 This step creates an analysis-eligible subset from the existing three-sensor,
 November 1-7, 2026 pilot. It does not modify concentrations or the source tables.
 It is a reproducible cleaning procedure, not a completed three-month dataset or
