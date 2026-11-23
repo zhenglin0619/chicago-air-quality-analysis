@@ -9,8 +9,7 @@ The exploratory analysis is complete for the agreed five-monitor, three-month,
 results, five figures, independently checked source data and a reproducible
 workflow. This is an assessment of the scoped descriptive analysis, not a claim
 that the entire course final project is complete or that measurement accuracy is
-guaranteed. Course-required DAG integration, team review/merge and the presentation
-remain unfinished. No additional modeling is needed to answer the current
+guaranteed. DAG integration and the final presentation remain separate work. No additional modeling is needed to answer the current
 descriptive questions.
 
 | Question | Evidence and result | Limit |
@@ -57,8 +56,7 @@ The README now provides the ordered entry point: **get data → load database �
 clean → analyze → view results**. Each step includes its Docker command, expected
 output, and a link to methods. It distinguishes offline replay from live API
 collection, collector diagnostics from the 75% policy, and metadata from actual
-concentration records. It names the review branch explicitly and distinguishes
-it from the unmerged `develop` state. The README links directly to the English
+concentration records. The current README points to the merged `develop` branch. The README links directly to the English
 insights and the published result snapshot.
 
 ## Clean-environment execution actually performed
@@ -100,21 +98,19 @@ Both measurement exports, station metadata, requests and validation JSON from
 snapshot replay match the committed versions byte-for-byte.
 
 Machine-readable evidence: [analysis_reproduction.json](analysis_reproduction.json).
-The original three-figure stage's [validation record](basic_analysis_validation.json)
-is retained as historical evidence rather than relabeled as current testing.
+The obsolete three-figure validation file has been removed; the final five-figure
+reproduction evidence above is the retained historical record.
 
-## Local review locations
+## Current execution and historical evidence
 
-- Main final report: `data/analysis/winter_75_readable/report.html`.
-- Clean-run report: `data/repro_check/winter_75_clean/data/workflow/analysis_readable/report.html`.
-- Clean database: `data/repro_check/winter_75_clean/data/workflow/air_quality.sqlite3`.
-- The README's regular fresh run writes `data/workflow/analysis/report.html`.
+Use the [README](../README.md) for the supported execution commands and output
+locations. Preparation and analysis have been merged into `develop`. The 47-test
+count and Docker results above describe the original pre-publication run, not a
+fresh test of every subsequent revision. Run the current suite to verify a new
+checkout.
 
-All new project content is English. The local verification runs above preceded
-publication. The user subsequently authorized publishing the analysis in a new
-PR to `develop`; no merge is authorized. Earlier outputs and unrelated candidate
-metadata edits remain untouched. Published findings and review artifacts are in
+The published findings and result snapshot are available in
 [analysis_insights.md](analysis_insights.md) and [results/winter_75](results/winter_75/).
-The publication snapshot was regenerated after removing local-only presentation
-labels; all numerical CSVs and five PNGs match the previously verified results.
-All six focused analysis tests passed again before publication.
+The JSON reproduction record retains original environment details and hashes;
+local paths and publication notes in that record are historical context, not
+current setup instructions.
