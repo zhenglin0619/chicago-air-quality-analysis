@@ -157,6 +157,36 @@ once. Ten rule/station rows then represent five distinct station/date observatio
 New CSVs use UTF-8 with a BOM so Excel displays `µg/m³` correctly. Widen date
 columns if Excel shows `####`; do not edit the source snapshot to fix display issues.
 
+## Explore the results in the interactive dashboard
+
+A Streamlit dashboard lets you filter stations, dates and coverage, hover for exact
+values, and recompute pair correlations for the current selection. It reads the
+verified CSV exports only (never the database), so it works straight after cloning
+using the committed `docs/results/winter_75/` snapshot. It needs Python 3.12 on the host:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt -r requirements-dashboard.txt -e .
+streamlit run dashboard/app.py
+```
+
+Then open http://localhost:8501. To view your own run, open **Data source** in the
+sidebar and set the folder to e.g. `data/workflow/analysis`.
+
+| Tab | What it shows |
+| --- | --- |
+| Trends | Station map, daily time series with a hover crosshair, station × date heatmap |
+| Compare stations | Distributions, monthly means, station statistics table |
+| Do they move together? | Pearson r per pair for levels and day-to-day changes, recomputed for the filter |
+| Day explorer | Any date vs. each station's median of the other shown days |
+| Data | The filtered station-days, downloadable as CSV |
+
+The coverage slider only **hides** retained partial-coverage days; it does not re-run
+the 100% cleaning policy. Day-to-day changes never bridge a hidden day. With no filters,
+the dashboard's statistics and correlations match the verified exports (checked in
+`tests/test_dashboard.py`). Streamlit is kept out of the pipeline image on purpose.
+
 ## Run the whole pipeline with Airflow
 
 Steps 1–5 can also run as one Airflow DAG, `pm25_pipeline`, which calls the same
