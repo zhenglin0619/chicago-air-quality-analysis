@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from scripts import fetch_measurements as fetch
-from scripts import discover_stations as discover
+from chicago_air_quality.collection import measurements as fetch
+from chicago_air_quality.collection import stations as discover
 
 
 class FetchSafetyTests(unittest.TestCase):
@@ -44,3 +44,18 @@ class FetchSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Pagination'):
             discover.get_station_data('test')
         self.assertFalse(Path('data/candidate_stations.csv').exists())
+
+    @patch.object(fetch, 'fetch_sensor')
+    def test_collection_publishes_csv_only_after_all_sensors_succeed(self, get_sensor):
+        get_sensor.side_effect = [[{'sensor_id': 1, 'date': '2026-01-01', 'value': 2}], RuntimeError('failed')]
+        with self.assertRaises(RuntimeError):
+            fetch.collect_measurements([1, 2], '2026-01-01', '2026-01-02', 'test-only')
+        self.assertEqual(Path('data/daily_measurements.csv').read_text(), 'existing output')
+        get_sensor.side_effect = None
+        get_sensor.return_value = [{'sensor_id': 1, 'date': '2026-01-01', 'value': 2}]
+        self.assertEqual(fetch.collect_measurements([1], '2026-01-01', '2026-01-02', 'test-only'), 1)
+        import csv
+        with Path('data/daily_measurements.csv').open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(rows[0]['sensor_id'], '1')
+        self.assertEqual(rows[0]['value'], '2')
