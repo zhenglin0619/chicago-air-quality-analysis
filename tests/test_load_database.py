@@ -8,8 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from load_database import load
+from chicago_air_quality.database import load
 
 
 FIXTURE = Path(__file__).parent / 'fixtures' / 'database'
