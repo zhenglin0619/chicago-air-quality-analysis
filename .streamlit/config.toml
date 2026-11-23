@@ -1,0 +1,6 @@
+[theme]
+# Neutral accent so widget chips are not mistaken for a station color.
+primaryColor = "#172a3a"
+
+[browser]
+gatherUsageStats = false
