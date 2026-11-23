@@ -25,71 +25,112 @@ def correlations(pairs):
     return pd.DataFrame(rows)
 
 
-def plot_comparisons(output, stations, colors):
+def pair_distances(coords):
+    """Great-circle distance in km between station pairs, keyed by sorted sensor ids."""
+    radius = 6371.0088
+    lat = np.radians(coords.latitude.to_numpy())
+    lon = np.radians(coords.longitude.to_numpy())
+    ids = coords.sensor_id.to_numpy()
+    result = {}
+    for i in range(len(ids)):
+        for j in range(i + 1, len(ids)):
+            h = (np.sin((lat[j]-lat[i])/2)**2 +
+                 np.cos(lat[i])*np.cos(lat[j])*np.sin((lon[j]-lon[i])/2)**2)
+            result[tuple(sorted((int(ids[i]), int(ids[j]))))] = float(2*radius*np.arcsin(np.sqrt(h)))
+    return result
+
+
+def plot_comparisons(output, stations, colors, coords=None):
+    import matplotlib
     import matplotlib.pyplot as plt
+    from chicago_air_quality import figure_style as style
+    style.apply_style()
     corr = pd.read_csv(output / 'correlations.csv')
     events = pd.read_csv(output / 'event_comparison.csv')
     checks = []
-    fig, axes = plt.subplots(1, 2, figsize=(12, 6))
-    for ax, metric, title in zip(axes, ['pearson_levels', 'pearson_changes'],
-                                ['Daily concentration | 90 paired dates', 'Day-to-day change | 89 paired changes']):
-        matrix = np.eye(len(stations))
-        positions = {sid: i for i, (sid, _) in enumerate(stations)}
-        for row in corr.itertuples():
-            i, j = positions[row.sensor_a], positions[row.sensor_b]
-            matrix[i, j] = matrix[j, i] = getattr(row, metric)
-        picture = ax.imshow(matrix, cmap='RdBu_r', vmin=-1, vmax=1)
-        np.testing.assert_allclose(picture.get_array(), matrix, rtol=0, atol=0)
-        for i in range(len(stations)):
-            for j in range(len(stations)):
-                ax.text(j, i, f'{matrix[i,j]:.2f}', ha='center', va='center',
-                        color='white' if abs(matrix[i,j]) > .65 else '#193144', fontsize=10)
-        ax.set_xticks(range(len(stations)), [n for _, n in stations], rotation=40, ha='right')
-        ax.set_yticks(range(len(stations)), [n for _, n in stations])
-        ax.set_title(title, fontsize=12)
-        checks.append({'chart': 'station_correlations', 'metric': metric, 'paired_values_matched': 10})
-    fig.suptitle('Do monitors rise and fall together?', fontsize=19, weight='bold', y=.99)
-    fig.text(.05, .91, 'Dec 2025-Feb 2026 | Pearson r: -1 = opposite; 0 = no linear association; +1 = together', fontsize=10)
-    fig.subplots_adjust(left=.13, right=.87, top=.85, bottom=.24, wspace=.65)
-    color_axis = fig.add_axes([.91, .28, .015, .48])
-    fig.colorbar(picture, cax=color_axis, label='Pearson r')
-    fig.text(.05, .025, 'Same local dates; 75% quality policy. Association does not identify a source or cause. No significance tests.', fontsize=10)
-    fig.savefig(output / 'station_correlations.png', dpi=160, bbox_inches='tight')
-    fig.savefig(output / 'station_correlations.svg', bbox_inches='tight')
-    plt.close(fig)
+
+    # Ranked dot plot: each pair's correlation of levels and of day-to-day changes.
+    distances = pair_distances(coords) if coords is not None else {}
+    ranked = corr.sort_values(['pearson_levels', 'station_a', 'station_b']).reset_index(drop=True)
+    low = float(np.floor(min(ranked.pearson_levels.min(), ranked.pearson_changes.min())*20)/20)
+    fig = style.new_figure(10, 6.4, 'Every pair of monitors moved closely together',
+                           'Pearson r for each of the 10 monitor pairs · Dec 2025–Feb 2026 · higher = more in step',
+                           f'Axis starts at {low:.2f}, not 0, so small differences are visible; r = 1 would mean perfectly in step. '
+                           'Levels: 90 paired dates. Changes: 89 paired day-to-day differences. Descriptive only; no significance tests.',
+                           top_in=1.25, bottom_in=.95, left_in=2.85, right_in=.4)
+    ax = fig.subplots()
+    y = np.arange(len(ranked))
+    for row, level, change in zip(y, ranked.pearson_levels, ranked.pearson_changes):
+        ax.plot([min(level, change), max(level, change)], [row, row], color=style.AXIS, lw=2, zorder=2)
+    levels = ax.scatter(ranked.pearson_levels, y, s=70, color=style.EMPHASIS, edgecolors='white',
+                        linewidths=1.5, zorder=4, label='Daily levels')
+    changes = ax.scatter(ranked.pearson_changes, y, s=62, facecolors='white', edgecolors=style.EMPHASIS,
+                         linewidths=1.6, zorder=3, label='Day-to-day changes')
+    np.testing.assert_allclose(levels.get_offsets()[:, 0], ranked.pearson_levels, rtol=0, atol=0)
+    np.testing.assert_allclose(changes.get_offsets()[:, 0], ranked.pearson_changes, rtol=0, atol=0)
+    labels = []
+    for row in ranked.itertuples():
+        km = distances.get(tuple(sorted((int(row.sensor_a), int(row.sensor_b)))))
+        labels.append(f'{row.station_a} – {row.station_b}' + (f'  ({km:.0f} km)' if km is not None else ''))
+    ax.set_yticks(y, labels)
+    ax.tick_params(axis='y', length=0, labelsize=10, labelcolor=style.INK)
+    strongest, weakest = ranked.iloc[-1], ranked.iloc[0]
+    ax.text(strongest.pearson_levels, y[-1] + .45, f'{strongest.pearson_levels:.3f}', ha='center',
+            va='bottom', fontsize=8.8, color=style.INK)
+    ax.text(weakest.pearson_levels, y[0] - .45, f'{weakest.pearson_levels:.3f}', ha='center',
+            va='top', fontsize=8.8, color=style.INK)
+    ax.set_xlim(low, 1)
+    ax.set_ylim(-.9, len(ranked) - .1)
+    ax.set_xlabel('Pearson r')
+    style.recessive_grid(ax, axis='x')
+    ax.spines['left'].set_visible(False)
+    ax.legend(loc='lower left', bbox_to_anchor=(0, 1.0), ncol=2, handletextpad=.3, columnspacing=1.4,
+              borderaxespad=.3)
+    checks.append({'chart': 'station_correlations', 'metric': 'pearson_levels', 'paired_values_matched': len(ranked)})
+    checks.append({'chart': 'station_correlations', 'metric': 'pearson_changes', 'paired_values_matched': len(ranked)})
+    style.save(fig, output, 'station_correlations')
 
     unique_dates = events.date_local.nunique()
-    fig, axes = plt.subplots(1, unique_dates, figsize=(10 if unique_dates == 1 else 12, 5.8), sharey=True, squeeze=False)
     labels = {'highest_five_station_mean': 'Highest five-monitor mean',
               'largest_between_station_range': 'Largest between-monitor gap'}
     criteria = list(labels) if unique_dates > 1 else ['highest_five_station_mean']
-    for ax, criterion in zip(axes.ravel(), criteria):
+    first_date = pd.Timestamp(events.date_local.min())
+    fig = style.new_figure(10 if unique_dates == 1 else 12, 6.2,
+                           f'On {first_date:%B} {first_date.day}, {first_date.year}, monitors read {events.ratio_to_baseline.min():.1f}–'
+                           f'{events.ratio_to_baseline.max():.1f}× their typical level'
+                           if unique_dates == 1 and (events.ratio_to_baseline > 1).all()
+                           else 'Rule-selected dates in context',
+                           'Daily mean PM2.5 (µg/m³) on the selected date vs. each monitor\'s median of the other 89 days',
+                           'Dates chosen by fixed rules (highest five-monitor mean; largest max–min gap; earliest date on ties). '
+                           'Sample extremes, not representative days or evidence of a local source.',
+                           top_in=1.25, bottom_in=.85)
+    axes = np.atleast_1d(fig.subplots(1, unique_dates, sharey=True, squeeze=False).ravel())
+    for ax, criterion in zip(axes, criteria):
         group = events[events.criterion == criterion].set_index('sensor_id').loc[[s for s, _ in stations]]
         x = np.arange(len(stations))
-        bars = ax.bar(x, group.pm25, color=colors, width=.65)
+        bars = ax.bar(x, group.pm25, color=colors, width=.56, zorder=2)
         np.testing.assert_allclose([b.get_height() for b in bars], group.pm25, rtol=0, atol=0)
-        baseline = ax.scatter(x, group.baseline_median, marker='_', s=500, color='#172A3A', linewidths=2.5,
-                              label='Median of other 89 days', zorder=4)
+        baseline = ax.scatter(x, group.baseline_median, marker='_', s=900, color=style.EMPHASIS, linewidths=2.5,
+                              label='Median of the other 89 days', zorder=4)
         np.testing.assert_allclose(baseline.get_offsets()[:, 1], group.baseline_median, rtol=0, atol=0)
-        for i, value in enumerate(group.pm25):
-            ax.text(i, value+.65, f'{value:.1f}', ha='center', fontsize=10)
-        ax.set_xticks(x, [name for _, name in stations], rotation=30, ha='right')
-        label = labels[criterion] if unique_dates > 1 else 'Highest five-monitor mean AND largest between-monitor gap'
-        ax.set_title(f'{label}\n{group.date_local.iloc[0]}', fontsize=12)
-        ax.set_ylim(0, events.pm25.max()*1.20)
-        ax.grid(axis='y', alpha=.18)
-        ax.set_axisbelow(True)
-        ax.legend(frameon=False, loc='upper left', fontsize=9)
+        for i, (value, ratio) in enumerate(zip(group.pm25, group.ratio_to_baseline)):
+            ax.text(i, value + .6, f'{value:.1f}', ha='center', va='bottom', fontsize=10.5, weight='bold', color=style.INK)
+            ax.text(i, value + 2.6, f'{ratio:.1f}× median', ha='center', va='bottom', fontsize=8.8,
+                    color=style.INK_SECONDARY)
+        ax.set_xticks(x, [name for _, name in stations])
+        ax.tick_params(axis='x', length=0, labelsize=10, labelcolor=style.INK)
+        if unique_dates > 1:
+            ax.set_title(f'{labels[criterion]} · {group.date_local.iloc[0]}')
+        else:
+            ax.set_title('Meets both rules: highest five-monitor mean and largest between-monitor gap',
+                         fontsize=10.5, weight='normal', color=style.INK_SECONDARY)
+        ax.set_ylim(0, float(events.pm25.max())*1.22)
+        style.recessive_grid(ax)
+        ax.legend(loc='upper left', fontsize=9)
         checks.append({'chart': 'selected_dates', 'criterion': criterion,
                        'values_and_baselines_matched': len(group)})
-    axes[0,0].set_ylabel('Daily mean PM2.5 (µg/m³)')
-    fig.suptitle('One date meets both selection rules' if unique_dates == 1 else 'Two rule-selected dates in context', fontsize=19, weight='bold', y=.99)
-    fig.text(.07, .91, 'Bars: daily concentrations. Dark marks: station median excluding the selected day.', fontsize=10)
-    fig.subplots_adjust(left=.08, right=.98, bottom=.23, top=.79, wspace=.15)
-    fig.text(.07, .02, 'Sample extremes, not representative days or proof of a local source. All observations retained.', fontsize=9)
-    fig.savefig(output / 'selected_dates.png', dpi=160, bbox_inches='tight')
-    fig.savefig(output / 'selected_dates.svg', bbox_inches='tight')
-    plt.close(fig)
+    axes[0].set_ylabel('Daily mean PM2.5 (µg/m³)')
+    style.save(fig, output, 'selected_dates')
     return checks
 
 
