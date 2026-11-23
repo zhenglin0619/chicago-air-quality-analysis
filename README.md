@@ -249,3 +249,13 @@ The curated `docs/results/winter_75/` snapshot retains five PNG figures; SVGs ar
 omitted from that published snapshot. Local analysis runs still export both PNG
 and SVG for high-quality reuse. Paired observations and source-row examples stay
 in the published CSVs for audit and traceability.
+
+## Automated checks
+
+The **Offline checks** GitHub Actions workflow builds the Docker image and runs
+all repository tests on pull requests targeting `develop` or `main`, and pushes
+to either branch. It can also be started manually from the Actions tab.
+The build downloads dependencies; the test container has networking disabled,
+an empty API key, and read-only sample/test mounts. No repository secrets are
+required. A failed build or test fails the check. Review its result before merging;
+requiring the check through branch protection is a separate repository setting.
