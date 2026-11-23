@@ -207,5 +207,3 @@ def verify_exports(conn, snapshot, run_id, output):
             'method': 'Recheck saved API evidence and cleaning decisions; independently aggregate source CSV '
                       'using Decimal and statistics; compare every SQL export row and group.',
             'numeric_relative_tolerance': 1e-11, 'numeric_absolute_tolerance': 1e-10}
-
-

@@ -127,5 +127,3 @@ class Client:
         if not isinstance(body, dict) or not isinstance(body.get("results"), list):
             raise ValueError("API response has no results list: " + name)
         return body["results"]
-
-

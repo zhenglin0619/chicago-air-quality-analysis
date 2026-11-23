@@ -294,5 +294,3 @@ def export_results(database, output_dir, report):
             require(original == repeated, 'Existing report differs; no automatic overwrite')
         else:
             staging.rename(target)
-
-

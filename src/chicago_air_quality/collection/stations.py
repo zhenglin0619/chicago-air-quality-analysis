@@ -85,5 +85,3 @@ def get_station_data(bbox):
         writer.writerows(rows)
 
     return "Done"
-
-

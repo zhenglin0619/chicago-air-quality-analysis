@@ -282,5 +282,3 @@ def load(measurements, metadata, database, sensor_ids, start, end, source_refere
         raise
     finally:
         connection.close()
-
-

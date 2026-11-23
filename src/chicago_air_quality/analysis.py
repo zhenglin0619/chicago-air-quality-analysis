@@ -298,5 +298,3 @@ def run(database, snapshot, run_id, output):
         (staging / 'provenance.json').write_text(json.dumps(provenance, indent=2)+'\n', encoding='utf-8')
         staging.rename(output)
     return verification
-
-

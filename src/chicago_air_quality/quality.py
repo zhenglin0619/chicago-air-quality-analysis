@@ -200,5 +200,3 @@ def clean(database, snapshot, sensors, start, end, threshold=100):
 def source_state(conn):
     return {table: [tuple(row) for row in conn.execute(f'SELECT * FROM {table} ORDER BY 1,2')]
             for table in ('locations', 'sensors', 'daily_measurements', 'import_batches')}
-
-

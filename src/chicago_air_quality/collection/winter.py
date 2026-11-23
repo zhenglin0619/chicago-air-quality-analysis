@@ -39,5 +39,3 @@ def collect(args):
         raise ValueError('Duplicate sensor/date returned; retain raw evidence and resolve before loading')
     write_csv(output / 'daily_measurements.csv', rows, FIELDS)
     return output
-
-

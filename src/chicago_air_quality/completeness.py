@@ -48,5 +48,3 @@ def analyze(df, sensors, date_from, date_to, threshold=75):
         source_flagged=flags.isin(['true', '1']), flags_unknown=flags.isna(), coverage_unknown=coverage.isna())
     quality = quality.groupby('sensor_id').sum().reindex(sensors, fill_value=0)
     return monthly, windows, quality
-
-

@@ -26,7 +26,7 @@ def log(message):
     with open("logs/measurements.log", "a") as f:
         f.write(message + "\n")
 
-        
+
 
 
 def parse_day(sensor_id, day):
@@ -49,7 +49,7 @@ def parse_day(sensor_id, day):
         "has_flags": (day.get("flagInfo") or {}).get("hasFlags"),
     }
 
-    
+
 def fetch_sensor(sensor_id, date_from, date_to, headers, timestamp):
     url = BASE_URL.format(sensor_id=sensor_id)
     rows = []
@@ -104,4 +104,3 @@ def collect_measurements(sensors, date_from, date_to, api_key):
         writer.writerows(all_rows)
 
     return len(all_rows)
-
