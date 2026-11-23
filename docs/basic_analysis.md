@@ -106,21 +106,40 @@ for the actual completed run. The reproduction record covers the final five-figu
 
 ## Reading the figures and files
 
-All figures are produced from verified CSVs and use consistent station colors:
+All figures are produced from verified CSVs and share one style
+(`src/chicago_air_quality/figure_style.py`): a left-aligned title that states the
+finding, a subtitle with units and period, and a footnote with method caveats.
+Each station keeps one color in every figure. The five station colors were checked
+for separation under simulated protanopia, deuteranopia and tritanopia; the earlier
+palette made Cicero Liberty and SCHILPRK nearly identical for deuteranopes. Station
+names are always printed as text, so identity never depends on color alone.
 
+- `station_map`: relative monitor locations in an equal-distance projection with a
+  5 km scale bar and winter means. No basemap is drawn, so it runs offline.
+- `daily_heatmap`: one cell per accepted station-day on a single-hue scale; shared
+  high days appear as vertical stripes. Feb 15 (rule-selected) is marked.
 - `daily_timeseries`: aligned local dates and a shared vertical scale; hollow
-  markers indicate retained days below 100% coverage.
-- `station_distribution`: all 90 observations per station, median and 25th/75th
-  percentiles. Whiskers end at observations within 1.5 IQR of the box; points
+  markers indicate retained days below 100% coverage. A dashed line marks the
+  WHO 2021 24-hour guideline (15 µg/m³) for context only, and each panel reports
+  its mean and the number of days above it. The rule-selected date is shaded.
+- `station_distribution`: all 90 observations per station, median (labeled) and
+  25th/75th percentiles. Whiskers end at observations within 1.5 IQR of the box; points
   outside them are displayed and retained. Percentiles use linear interpolation.
-- `monthly_means`: equal weight per daily value, zero-based axis, actual counts.
-- `station_correlations`: separate level/change matrices, fixed -1 to +1 scale,
-  coefficients printed in cells, and actual paired counts.
-- `selected_dates`: observed values and other-day median baselines; repeated rule
-  selections of the same date are consolidated visually.
+  Dot jitter uses a deterministic golden-ratio sequence, so x-position does not
+  follow date order and repeated renders are identical.
+- `monthly_means`: slope chart, one line per station across the three months,
+  equal weight per daily value, zero-based axis, direct labels with February values.
+- `station_correlations`: ranked dot plot of the ten pairs. Filled dots: Pearson r
+  of daily levels (90 dates); hollow dots: Pearson r of day-to-day changes (89).
+  Pair labels include great-circle distance. The axis is zoomed (starts at 0.85,
+  stated on the figure) because all coefficients fall between 0.89 and 0.99; on
+  the former fixed -1 to +1 color scale every cell looked the same.
+- `selected_dates`: observed values, other-day median baselines and the ratio of
+  each value to its baseline; repeated rule selections of the same date are
+  consolidated visually.
 
-Plotted coordinates, medians, bars, correlation matrices and baseline markers are
-checked against their verified inputs. Local runs save every figure as PNG and SVG. The curated repository result
+Plotted coordinates, medians, slope-chart points, heatmap cells, correlation dots and
+baseline markers are checked against their verified inputs. Local runs save every figure as PNG and SVG. The curated repository result
 snapshot retains PNG only; vector exports can be regenerated locally.
 The English HTML report starts with a short findings list; detailed interpretation
 can be expanded, and tables/CSV links provide the underlying values.

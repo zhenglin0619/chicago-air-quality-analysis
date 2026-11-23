@@ -12,7 +12,7 @@ reported coverage of 92%.
 
 **Read the findings first:** [winter PM2.5 insights and figures](docs/analysis_insights.md).
 The [reviewable result snapshot](docs/results/winter_75/) includes the English
-report, five figures, CSVs and verification evidence; no execution is needed to
+report, figures, CSVs and verification evidence; no execution is needed to
 read the insights on GitHub.
 
 ## Get the project
@@ -33,7 +33,7 @@ cd chicago-air-quality-analysis
 - Which dates have the highest five-monitor mean or largest between-monitor gap,
   and how do those observations compare with each monitor's typical level?
 
-The local results include SQL statistics, five figures, pairwise Pearson and
+The local results include SQL statistics, seven figures, pairwise Pearson and
 Spearman correlations, selected-date comparisons, and independent source-based
 verification. The [Airflow DAG](#run-the-whole-pipeline-with-airflow) runs the whole
 workflow end to end; the final presentation remains unfinished.
@@ -138,7 +138,7 @@ docker run --rm --network none -v "${PWD}/data:/app/data:ro" chicago-air-quality
 ## 5. View the results
 
 Open **`data/workflow/analysis/report.html`** in your web browser (double-click it
-in File Explorer). It contains the English findings, five figures, detailed
+in File Explorer). It contains the English findings, seven figures, detailed
 statistics, methods/limits, and links to CSVs. Keep its adjacent PNG files with it.
 
 | File in `data/workflow/analysis/` | Purpose |
@@ -149,7 +149,7 @@ statistics, methods/limits, and links to CSVs. Keep its adjacent PNG files with 
 | `date_summary.csv`, `paired_daily.csv` | Date alignment and paired observations |
 | `correlations.csv` | Ten unique pairs, sample counts and three correlation measures |
 | `event_comparison.csv` | Two selection rules, event values and other-day median baselines |
-| Five `.png` and `.svg` figures | Time series, distributions, monthly means, correlations, selected dates |
+| Seven `.png` and `.svg` figures | Station map, daily heatmap, time series, distributions, monthly means, correlations, selected dates |
 | `verification.json`, `provenance.json` | Checks, input/code/output hashes and versions |
 
 The two event rules may select the same date; if so, the figure shows that date
@@ -289,8 +289,9 @@ ignored working directories instead of replacing the published evidence/results.
 Start with [analysis insights](docs/analysis_insights.md) for the maintained research
 interpretation. `findings.md` beside a generated report is an automatic summary,
 retained for reproducibility rather than a second manually maintained narrative.
-The curated `docs/results/winter_75/` snapshot retains five PNG figures; SVGs are
-omitted from that published snapshot. Local analysis runs still export both PNG
+The curated `docs/results/winter_75/` snapshot retains the five PNG figures from the
+reviewed run; current code also produces `station_map` and `daily_heatmap` and an
+updated figure style. SVGs are omitted from that published snapshot. Local analysis runs still export both PNG
 and SVG for high-quality reuse. Paired observations and source-row examples stay
 in the published CSVs for audit and traceability.
 
