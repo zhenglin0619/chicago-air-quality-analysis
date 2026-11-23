@@ -41,7 +41,9 @@ class BasicAnalysisTests(unittest.TestCase):
         self.assertEqual(self.report['aligned_dates_matched'], 90)
         self.assertEqual(self.report['raw_records_rechecked'], 450)
         self.assertTrue(self.report['database_and_snapshot_unchanged'])
-        self.assertEqual(len(list(self.output.glob('*.png'))), 5)
+        self.assertEqual(sorted(p.stem for p in self.output.glob('*.png')),
+                         ['daily_heatmap', 'daily_timeseries', 'monthly_means', 'selected_dates',
+                          'station_correlations', 'station_distribution', 'station_map'])
         self.assertEqual(self.report['comparison_checks']['correlation_coefficients_matched'], 30)
 
     def test_strict_policy_is_not_silently_substituted(self):
