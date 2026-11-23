@@ -35,7 +35,8 @@ cd chicago-air-quality-analysis
 
 The local results include SQL statistics, five figures, pairwise Pearson and
 Spearman correlations, selected-date comparisons, and independent source-based
-verification. DAG integration and the final presentation remain unfinished.
+verification. The [Airflow DAG](#run-the-whole-pipeline-with-airflow) runs the whole
+workflow end to end; the final presentation remains unfinished.
 
 ## Before starting
 
@@ -156,6 +157,48 @@ once. Ten rule/station rows then represent five distinct station/date observatio
 New CSVs use UTF-8 with a BOM so Excel displays `µg/m³` correctly. Widen date
 columns if Excel shows `####`; do not edit the source snapshot to fix display issues.
 
+## Run the whole pipeline with Airflow
+
+Steps 1–5 can also run as one Airflow DAG, `pm25_pipeline`, which calls the same
+scripts in order and records how long each step takes:
+
+```text
+                ┌→ check_completeness ─────────────────────────────────────────────────┐
+collect_data ───┤                                                                      ├→ summarize
+                └→ load_database → clean_data → verify_cleaning → analyze → verify_analysis ┘
+```
+
+Start Airflow from the repository folder (the first build takes a few minutes):
+
+```powershell
+docker compose up --build -d
+```
+
+Open <http://localhost:8080>, select **pm25_pipeline**, click **Trigger**, choose a
+`source`, and confirm:
+
+| `source` | What it does |
+| --- | --- |
+| `snapshot` | Replays the committed real API responses offline; no API key needed |
+| `api` (default) | Downloads the same period from OpenAQ; needs `OPENAQ_API_KEY` in `.env` |
+
+The DAG always uses the agreed scope above (five sensors, December 1, 2025 to
+February 28, 2026, 75% coverage policy); only `source` can be changed. All eight
+tasks turn green when the run succeeds. Each run writes to its own folder
+`data/airflow_runs/<run id>/`, including `analysis/report.html` and
+`pipeline_summary.json` (seconds per step and analysis-ready row count). The
+**Gantt** view shows the same timings.
+
+Stop Airflow when finished:
+
+```powershell
+docker compose down
+```
+
+The web interface is bound to `127.0.0.1` and has no login, so it is reachable
+only from your own computer. Run history is kept in a Docker volume between
+restarts; `docker compose down -v` also deletes it.
+
 ## Testing and reproducibility
 
 ```powershell
@@ -179,9 +222,9 @@ representative days. Concentrations are not AQI values. The 100% policy comparis
 is retained from preparation but its effect on these analysis findings is not
 assessed here. See [analysis methods](docs/basic_analysis.md) for details.
 
-The scoped exploratory analysis is implemented. Course-required DAG integration,
-DAG review and final presentation still remain; this README does not claim
-the entire final project is finished.
+The scoped exploratory analysis and the Airflow DAG are implemented. The final
+presentation still remains; this README does not claim the entire final project
+is finished.
 
 Data are accessed through OpenAQ with AirNow provider metadata. Original responses,
 provider attribution and licensing are retained in the [saved snapshot](data/samples/2025-12-01_2026-02-28/README.md).
@@ -225,6 +268,7 @@ Keep credentials, environments, caches and generated working files local:
 | `.env` | Personal API key; commit only the placeholder `.env.example` |
 | `data/raw/` | Live downloads and debugging responses |
 | `data/workflow/`, `data/repro_check/` | End-to-end runs and reproduction workspaces |
+| `data/airflow_runs/` | One folder per Airflow DAG run |
 | `data/database/`, `*.sqlite`, `*.sqlite3` and their sidecars | Rebuildable databases |
 | `data/cleaning/`, `data/analysis/` | Generated cleaning and analysis runs |
 | `logs/` | Runtime logs |
@@ -259,6 +303,11 @@ The build downloads dependencies; the test container has networking disabled,
 an empty API key, and read-only sample/test mounts. No repository secrets are
 required. A failed build or test fails the check. Review its result before merging;
 requiring the check through branch protection is a separate repository setting.
+
+The **Airflow DAG check** workflow runs on the same events. It builds
+`Dockerfile.airflow`, confirms that `pm25_pipeline` imports with all eight tasks,
+runs the whole DAG on the saved snapshot with networking disabled, and fails
+unless every step succeeds with 450 analysis-ready rows.
 
 ## Python package layout
 
