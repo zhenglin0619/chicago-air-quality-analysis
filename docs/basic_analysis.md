@@ -14,10 +14,8 @@ Its minimum reported coverage is 92%; acceptance is not measurement certificatio
 
 This follows the existing README research questions and the station/period choice
 from PR #2, with PR #5's completeness convention and PR #7's independently checked
-preparation. The last remote check found develop at
-`2b223555e2094bea39beb55b8a1925c960329ba9`, PR #5 and #7 open, and superseded PR #6
-closed unmerged. This analysis is proposed on `feature/winter-pm25-analysis`
-against `develop`, depends on PR #7, and does not merge any teammate's PR.
+preparation. Preparation and analysis are merged into `develop`. Use the current README for
+execution commands and the reproduction record below for historical validation.
 
 ## SQL selection and summaries
 
@@ -104,8 +102,7 @@ The full tests include a fresh database with both cleaning policies, intentional
 summary/duplicate corruption, incorrect paired values, altered coefficients,
 incorrect event baselines, tied ranks and constant series. Saved outputs are also
 checked by a standalone verifier. See [the review and clean-environment record](analysis_review.md)
-for the actual completed run. The older `basic_analysis_validation.json` records
-the previous three-figure phase, not the extended analysis.
+for the actual completed run. The reproduction record covers the final five-figure analysis.
 
 ## Reading the figures and files
 
@@ -123,7 +120,8 @@ All figures are produced from verified CSVs and use consistent station colors:
   selections of the same date are consolidated visually.
 
 Plotted coordinates, medians, bars, correlation matrices and baseline markers are
-checked against their verified inputs. Every figure is saved as PNG and SVG.
+checked against their verified inputs. Local runs save every figure as PNG and SVG. The curated repository result
+snapshot retains PNG only; vector exports can be regenerated locally.
 The English HTML report starts with a short findings list; detailed interpretation
 can be expanded, and tables/CSV links provide the underlying values.
 

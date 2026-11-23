@@ -1,5 +1,9 @@
 # Five-station winter snapshot
 
+**Role: primary research evidence.** This is the committed input for the final
+winter analysis, offline workflow and integration tests. Generated databases and
+working outputs belong outside this snapshot.
+
 Source: AirNow observations accessed through OpenAQ v3. The 15 original API
 responses and their request hashes are retained in `raw/` and `requests.json`.
 These are real API data, not synthetic examples. Individual location responses

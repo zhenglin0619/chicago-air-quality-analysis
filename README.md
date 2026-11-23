@@ -15,14 +15,14 @@ The [reviewable result snapshot](docs/results/winter_75/) includes the English
 report, five figures, CSVs and verification evidence; no execution is needed to
 read the insights on GitHub.
 
-**Review branch:** `feature/winter-pm25-analysis`, targeting `develop`. This work
-builds on the merged preparation in [PR #7](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/7).
-PR #7 is already merged. Do not assume
-`main` or `develop` already contains the analysis changes. To get this review version:
+## Get the project
 
-```powershell
-git clone --branch feature/winter-pm25-analysis https://github.com/zhenglin0619/chicago-air-quality-analysis.git
-Set-Location chicago-air-quality-analysis
+The preparation and analysis are merged into `develop`. Use that branch for the
+workflow below; `main` may not yet include the latest project work.
+
+```bash
+git clone --branch develop https://github.com/zhenglin0619/chicago-air-quality-analysis.git
+cd chicago-air-quality-analysis
 ```
 
 ## What this analysis answers
@@ -142,7 +142,7 @@ statistics, methods/limits, and links to CSVs. Keep its adjacent PNG files with 
 
 | File in `data/workflow/analysis/` | Purpose |
 | --- | --- |
-| `report.html`, `findings.md` | Readable findings and limitations |
+| `report.html`, `findings.md` | Generated report and automatic summary; use `docs/analysis_insights.md` for the main interpretation |
 | `station_summary.csv`, `monthly_summary.csv` | Overall and monthly station statistics |
 | `daily_values.csv`, `trace_examples.csv` | Values and source row pointers |
 | `date_summary.csv`, `paired_daily.csv` | Date alignment and paired observations |
@@ -180,7 +180,7 @@ is retained from preparation but its effect on these analysis findings is not
 assessed here. See [analysis methods](docs/basic_analysis.md) for details.
 
 The scoped exploratory analysis is implemented. Course-required DAG integration,
-team review/merge and final presentation still remain; this README does not claim
+DAG review and final presentation still remain; this README does not claim
 the entire final project is finished.
 
 Data are accessed through OpenAQ with AirNow provider metadata. Original responses,
@@ -214,3 +214,38 @@ requires source/sensor verification before database loading; the seven-day pilot
 provide verified metadata for their respective sensors. Use consistent sensor IDs,
 units, dates, and verified metadata across collection and loading. The winter station set and period are explicit above; scientific acceptance
 of the quality policy remains a team decision.
+
+
+## Local outputs and version control
+
+Keep credentials, environments, caches and generated working files local:
+
+| Path | Purpose |
+| --- | --- |
+| `.env` | Personal API key; commit only the placeholder `.env.example` |
+| `data/raw/` | Live downloads and debugging responses |
+| `data/workflow/`, `data/repro_check/` | End-to-end runs and reproduction workspaces |
+| `data/database/`, `*.sqlite`, `*.sqlite3` and their sidecars | Rebuildable databases |
+| `data/cleaning/`, `data/analysis/` | Generated cleaning and analysis runs |
+| `logs/` | Runtime logs |
+| `.venv/`, `__pycache__/`, `*.pyc` | Local environment and Python caches |
+
+These paths are ignored by Git. Keep at least one successful workflow run for
+local demonstration; ignoring an output does not require deleting it. Review
+`git status` before committing and do not force-add ignored credentials or outputs.
+
+The committed `data/samples/` snapshots are intentional source evidence used by
+offline replay and tests. The curated `docs/results/` snapshot is an intentional
+reviewable project result. Keep these tracked; ordinary reruns should write to
+ignored working directories instead of replacing the published evidence/results.
+
+
+### Published figures and reading entry points
+
+Start with [analysis insights](docs/analysis_insights.md) for the maintained research
+interpretation. `findings.md` beside a generated report is an automatic summary,
+retained for reproducibility rather than a second manually maintained narrative.
+The curated `docs/results/winter_75/` snapshot retains five PNG figures; SVGs are
+omitted from that published snapshot. Local analysis runs still export both PNG
+and SVG for high-quality reuse. Paired observations and source-row examples stay
+in the published CSVs for audit and traceability.

@@ -1,5 +1,9 @@
 # Winter PM2.5: findings from five Chicago-area monitors
 
+This is the main maintained interpretation of the winter results. The adjacent
+result snapshot’s `findings.md` is an automatically generated summary, not a
+separate manually maintained analysis.
+
 **Question:** How do PM2.5 levels differ across these monitors, and do they rise
 and fall together?
 
