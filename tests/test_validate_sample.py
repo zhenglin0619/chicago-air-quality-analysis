@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts.validate_sample import Client, day_bounds, normalize, retry_delay, summarize
+from chicago_air_quality.collection.sample import Client, day_bounds, normalize, retry_delay, summarize
 
 STATION = {"location_id": 424, "location_name": "CHI_COM", "sensor_id": 2933, "unit": "µg/m³"}
 
@@ -82,7 +82,7 @@ class RequestChecks(unittest.TestCase):
         self.assertGreaterEqual(retry_delay({"x-ratelimit-reset": "60"}, 0), 60)
 
     @patch.dict("os.environ", {"OPENAQ_API_KEY": "test-only"})
-    @patch("scripts.validate_sample.time.sleep")
+    @patch("chicago_air_quality.api.time.sleep")
     def test_authentication_error_is_not_retried(self, sleep):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -96,7 +96,7 @@ class RequestChecks(unittest.TestCase):
             self.assertNotIn("test-only", (root / "requests.json").read_text())
 
     @patch.dict("os.environ", {"OPENAQ_API_KEY": "test-only"})
-    @patch("scripts.validate_sample.time.sleep")
+    @patch("chicago_air_quality.api.time.sleep")
     def test_transient_error_has_bounded_retries(self, sleep):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

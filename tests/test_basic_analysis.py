@@ -8,12 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from analyze_basic import run
-from clean_measurements import clean
-from load_database import load
-from verify_basic_analysis import verify_exports, average_ranks
-from station_comparison import correlations
+from chicago_air_quality.analysis import run
+from chicago_air_quality.quality import clean
+from chicago_air_quality.database import load
+from chicago_air_quality.verification.analysis import verify_exports, average_ranks
+from chicago_air_quality.station_comparison import correlations
 import pandas as pd
 
 
