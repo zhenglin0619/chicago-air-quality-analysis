@@ -65,22 +65,17 @@
   "output_sha256": {
     "correlations.csv": "4908e280abdf9a6d8dd2cca51c2a2ca7737d15ace6a88f216d0ca2f5cdc758b4",
     "daily_timeseries.png": "5e0effcd2e3df977214b51677e60f67a71b98c4b2f2bf5fd5db2619b3d39420f",
-    "daily_timeseries.svg": "209fba300277a788825b3458a94ba191ebba3fae21846be7790c1988b5ac12bf",
     "daily_values.csv": "b2cc0d8029b3a5bff4e77472c6d8f85a7d7a3d165fffc3f3a8e894ffa957318c",
     "date_summary.csv": "2457cd021281aa61d278ae8f729d12c1ce6f7ef66d08be93d6df46b228300b54",
     "event_comparison.csv": "33f2f217c0a9dc47eb5e04af3066cf52b603743cb971aba8ab3e46936fc84fb4",
     "findings.md": "0a533506a423a5f2bffe28cf0425b3a6d611e8579eb8ff24dda3e40b68f0dabc",
     "monthly_means.png": "96664c397dde5d8e1d27375c1810eb1bd7ceb4d097f3420710de194e286fcd92",
-    "monthly_means.svg": "97e73887ae8c504a1d35a73111135bd88f78522ea0f8d3152ca7d6c87c3ec6a0",
     "monthly_summary.csv": "d916c17defce472e7e000874d819d25de6a21976a9fb8600444a40ed63579fb7",
     "paired_daily.csv": "671db19198077e95526eff0ca1564b337dc3e92c37423ac89be7bc68848e9596",
     "report.html": "3917c5caa0d23239508f7686adb58681b8e848a59077364bce5e01e3a96f8413",
     "selected_dates.png": "481510dd0f341ee032b5a4b39688a3587297fb104a0698fd0324806feacb782b",
-    "selected_dates.svg": "bde52ecae72ee95cd06c80a31fc950747fbb00e66f304088641eac79d7a93e2c",
     "station_correlations.png": "e97275e7e820f84ce2a4e0d698de3fa2f2e50afd527a969b5327ea6a62cc1e21",
-    "station_correlations.svg": "14968296afc13bfbafb1b047a2295fbcbf75e3897c33d0375f73027bfcc43dac",
     "station_distribution.png": "b1ef178cbb9f1af25fb21b1c5a3ba9930ae0fce933e936a7bbcef610ba0f9a25",
-    "station_distribution.svg": "ed2055ce7d96b994da1d498203dfb5c4aba9d9b4427bc7bdfc433fd09389f01a",
     "station_summary.csv": "df01257ea4231491152461018f0c644233dd35c812455bd803684b4680ce2ba8",
     "trace_examples.csv": "0685809c23d92a2d60ede73bdf26840737fe20276ea5370aa4cf7fbf1f98009b",
     "verification.json": "c760da10178d532d41dd987afb139a4acb725037e093501871c582f1a63b8cd3"
@@ -91,5 +86,6 @@
     "monthly_means": "monthly_summary.csv",
     "station_correlations": "correlations.csv",
     "selected_dates": "event_comparison.csv"
-  }
+  },
+  "publication_note": "Curated repository snapshot retains PNG figures only. SVG exports from the original run are omitted; local analysis runs still generate PNG and SVG. Original input and code hashes remain historical run provenance."
 }

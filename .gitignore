@@ -12,6 +12,12 @@ data/analysis/
 data/workflow/
 data/repro_check/
 
+# Generated SQLite databases and transaction sidecars, wherever created
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
 # Local environment
 .venv/
 __pycache__/

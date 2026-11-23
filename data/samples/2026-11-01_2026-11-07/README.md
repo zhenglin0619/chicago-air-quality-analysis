@@ -4,6 +4,11 @@ This is a small, real API snapshot for November 1–7, 2026, in America/Chicago,
 retrieved on November 13, 2026 UTC. It establishes data availability for three
 candidate stations; it is not the final project analysis.
 
+**Role: regression-test evidence.** Retained for cleaning and replay tests,
+including the 25-hour daylight-saving transition. It is not the winter research
+dataset. Do not remove or edit evidence files without updating dependent tests
+and provenance.
+
 ## Verified selection
 
 | Station | Location ID | Sensor ID | Latitude | Longitude | Sensor's earliest UTC observation |
