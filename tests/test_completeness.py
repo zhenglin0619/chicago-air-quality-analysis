@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from scripts.check_completeness import analyze
+from chicago_air_quality.completeness import analyze
 
 
 class CompletenessTests(unittest.TestCase):

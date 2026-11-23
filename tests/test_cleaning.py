@@ -11,10 +11,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-import clean_measurements
-from load_database import load
-from verify_cleaning import verify, export_results
+from chicago_air_quality import quality as clean_measurements
+from chicago_air_quality.database import load
+from chicago_air_quality.verification.cleaning import verify, export_results
 
 SAMPLE = Path(__file__).resolve().parents[1] / 'data/samples/2026-11-01_2026-11-07'
 SENSORS = [2933, 2934, 12023512]

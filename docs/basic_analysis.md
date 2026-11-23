@@ -20,7 +20,7 @@ execution commands and the reproduction record below for historical validation.
 ## SQL selection and summaries
 
 SQLite is opened read-only. A connection-local parameter identifies exactly one
-verified cleaning run. `sql/basic_analysis/scope.sql` joins quality results, runs,
+verified cleaning run. `src/chicago_air_quality/sql/basic_analysis/scope.sql` joins quality results, runs,
 measurements, sensors and locations; only accepted records from that run are used.
 Automatic run selection requires exactly one verified 75% run for the agreed
 scope, otherwise the user must explicitly provide `--run-id`.

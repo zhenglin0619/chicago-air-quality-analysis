@@ -6,11 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from collect_three_months import validate_scope
-from load_database import load
-from clean_measurements import clean
-from verify_cleaning import verify
+from chicago_air_quality.collection.winter import validate_scope
+from chicago_air_quality.database import load
+from chicago_air_quality.quality import clean
+from chicago_air_quality.verification.cleaning import verify
 
 
 class ThreeMonthScopeTests(unittest.TestCase):

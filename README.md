@@ -259,3 +259,20 @@ The build downloads dependencies; the test container has networking disabled,
 an empty API key, and read-only sample/test mounts. No repository secrets are
 required. A failed build or test fails the check. Review its result before merging;
 requiring the check through branch protection is a separate repository setting.
+
+## Python package layout
+
+Reusable implementation lives in `src/chicago_air_quality/`; `scripts/` retains
+compatible command-line entry points. Docker installs the package automatically.
+For local Python development, use Python 3.12 or newer in a virtual environment:
+
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```
+
+See [architecture and module responsibilities](docs/architecture.md). SQL queries
+are installed package resources in `src/chicago_air_quality/sql/basic_analysis/`.
+
+The [data dictionary](docs/data_dictionary.md) documents database fields, units,
+keys, NULL semantics, quality states and supported CSV contracts.
