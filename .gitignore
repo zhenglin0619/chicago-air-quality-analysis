@@ -11,6 +11,7 @@ data/cleaning/
 data/analysis/
 data/workflow/
 data/repro_check/
+data/airflow_runs/
 
 # Generated SQLite databases and transaction sidecars, wherever created
 *.sqlite
