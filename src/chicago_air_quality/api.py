@@ -71,7 +71,7 @@ class Client:
     def __init__(self, output, replay=None):
         self.output, self.replay = output, replay
         self.records = {}
-        self.previous = json.loads((replay / "requests.json").read_text()) if replay else {}
+        self.previous = json.loads((replay / "requests.json").read_text(encoding="utf-8")) if replay else {}
         self.session = requests.Session()
         if not replay:
             key = os.getenv("OPENAQ_API_KEY", "").strip()

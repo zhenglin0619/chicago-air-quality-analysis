@@ -23,7 +23,7 @@ FIELDS = ["sensor_id", "date", "datetime_from_utc", "value", "min", "median", "m
           "observed_hours", "expected_hours", "percent_coverage", "has_flags"]
 
 def log(message):
-    with open("logs/measurements.log", "a") as f:
+    with open("logs/measurements.log", "a", encoding="utf-8") as f:
         f.write(message + "\n")
 
 
@@ -63,7 +63,7 @@ def fetch_sensor(sensor_id, date_from, date_to, headers, timestamp):
         }
         data = request_with_retry(url, params, headers)
 
-        with open(f"data/raw/days_{timestamp}_sensor_{sensor_id}_page_{page}.json", "w") as f:
+        with open(f"data/raw/days_{timestamp}_sensor_{sensor_id}_page_{page}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
         if not isinstance(data, dict) or not isinstance(data.get("results"), list):
@@ -98,7 +98,7 @@ def collect_measurements(sensors, date_from, date_to, api_key):
     for sensor_id in sensors:
         all_rows.extend(fetch_sensor(sensor_id, date_from, date_to, headers, timestamp))
 
-    with open("data/daily_measurements.csv", "w", newline="") as f:
+    with open("data/daily_measurements.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
         writer.writeheader()
         writer.writerows(all_rows)
