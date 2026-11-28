@@ -10,6 +10,7 @@ Choose an entry point:
 
 - [Manual Docker pipeline](#manual-docker-pipeline): replay → load → clean → analyze → verify.
 - [Interactive dashboard](#explore-the-results-in-the-interactive-dashboard): browse the saved CSV results.
+- [Optional hourly pipeline](hourly_pipeline.md): fetch live hourly aggregates and import them into the daily database.
 - [Airflow DAG](#run-the-whole-pipeline-with-airflow): run the same pipeline with task dependencies and timings.
 - [Tests and CI](#testing-and-reproducibility): validate the checkout without a live API key.
 - [Optional coverage comparison](#compare-coverage-for-an-explicit-scope) and [local outputs](#local-outputs-and-version-control).
