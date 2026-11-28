@@ -152,15 +152,16 @@ The single Streamlit entry point, `dashboard/app.py`, has a **Daily / Hourly**
 selector. Daily reads verified CSV exports and works straight after cloning with
 the committed `docs/results/winter_75/` snapshot. Hourly reads an optional local
 CSV or SQLite table prepared by [the hourly pipeline](hourly_pipeline.md).
-The UI never downloads data or writes to the database. It needs Python 3.12 or
-newer on the host, plus the Streamlit and Plotly dashboard dependencies.
+The UI never downloads data or writes to the database. Use Python **3.12
+(recommended) or 3.13**, plus the Streamlit and Plotly dashboard dependencies.
+Python 3.14 is outside the supported range of the pinned NumPy 2.2.6 release.
 From the repository root, choose your shell:
 
 **Windows PowerShell**
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt -r requirements-dashboard.txt -e .
 python -m streamlit run dashboard/app.py
 ```
@@ -168,11 +169,23 @@ python -m streamlit run dashboard/app.py
 **macOS / Linux / Git Bash**
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python3.12 -m venv venv
+source venv/bin/activate
 python -m pip install -r requirements.txt -r requirements-dashboard.txt -e .
 python -m streamlit run dashboard/app.py
 ```
+
+Run `python --version` after activation and confirm Python 3.12.x. If using
+3.13, select that interpreter explicitly when creating the environment. The
+`venv/` directory is ignored by Git; keep it separate from an existing `.venv`
+created with another Python version. Reopening a terminal requires activating
+the environment again before installing or launching the app.
+
+If an install under Python 3.14 downloads `numpy-2.2.6.tar.gz` and fails compiling
+C/C++ sources, switch to the supported environment above. Do not remove version
+pins to bypass the error. An unsuccessful install does not prepare the app;
+wait for installation to succeed before running Streamlit. Its first-run
+`Email:` prompt is optional: leave it empty and press Enter to continue.
 
 Then open http://localhost:8501. To view your own daily run, open **Data source**
 in the sidebar and set **Daily analysis output folder** to e.g.
@@ -343,7 +356,7 @@ unless every step succeeds with 450 analysis-ready rows.
 
 ## Local Python development
 
-Use Python 3.12 or newer in an activated virtual environment. Docker already
+Use Python 3.12 (recommended) or 3.13 in an activated virtual environment. Docker already
 installs the package; a host checkout needs an editable install:
 
 ```bash

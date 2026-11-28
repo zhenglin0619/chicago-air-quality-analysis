@@ -11,7 +11,7 @@ of the generated inputs described below.
 
 ## Install and prepare
 
-Use Python 3.12 or newer in an activated virtual environment, from the repository
+Use Python 3.12 (recommended) or 3.13 in an activated virtual environment, from the repository
 root:
 
 ```bash
