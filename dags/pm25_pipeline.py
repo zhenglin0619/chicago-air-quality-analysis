@@ -47,7 +47,7 @@ def run_step(name, args):
 
     print(result.stdout)
     print(result.stderr)
-    with open(PROJECT_DIR / folder / "timings.jsonl", "a") as f:
+    with open(PROJECT_DIR / folder / "timings.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"step": name, "seconds": seconds, "exit_code": result.returncode}) + "\n")
 
     if result.returncode != 0:
@@ -159,9 +159,9 @@ def pm25_pipeline():
     @task
     def summarize(cleaning_run_id):
         folder = PROJECT_DIR / workspace()
-        with open(folder / "timings.jsonl") as f:
+        with open(folder / "timings.jsonl", encoding="utf-8") as f:
             steps = [json.loads(line) for line in f]
-        with open(folder / "cleaning" / cleaning_run_id / "analysis_ready.csv", newline="") as f:
+        with open(folder / "cleaning" / cleaning_run_id / "analysis_ready.csv", newline="", encoding="utf-8") as f:
             analysis_rows = sum(1 for _ in csv.DictReader(f))
 
         summary = {
@@ -171,7 +171,7 @@ def pm25_pipeline():
             "analysis_ready_rows": analysis_rows,
             "report": str(workspace() / "analysis" / "report.html"),
         }
-        (folder / "pipeline_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        (folder / "pipeline_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
         for s in steps:
             print(f"{s['step']:<20} {s['seconds']:>8.2f} s")
