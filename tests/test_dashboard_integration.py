@@ -1,0 +1,145 @@
+"""Exercise the public Daily/Hourly entry point offline with synthetic hourly data."""
+
+import importlib.util
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from chicago_air_quality.database import load
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAPSHOT = ROOT / 'data/samples/2025-12-01_2026-02-28'
+AVAILABLE = (importlib.util.find_spec('streamlit') and importlib.util.find_spec('plotly')
+             and (ROOT / 'dashboard/app.py').is_file()
+             and (ROOT / 'docs/results/winter_75/daily_values.csv').is_file())
+
+
+@unittest.skipUnless(AVAILABLE, 'requires dashboard dependencies, app and saved daily exports')
+class IntegratedDashboardTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from streamlit.testing.v1 import AppTest
+        cls.AppTest = AppTest
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        folder = Path(cls.temp.name)
+        cls.csv = folder / 'hourly.csv'
+        cls.database = folder / 'hourly.sqlite3'
+        rows = []
+        start = datetime(2026, 2, 14, 6, tzinfo=timezone.utc)
+        for sensor, station in [(2933, 'CHI_COM'), (2070, 'ALSIP')]:
+            for hour in range(48):
+                if station == 'CHI_COM' and hour in (3, 27):
+                    continue  # Real gaps must stay visible in the charts.
+                instant = start + timedelta(hours=hour)
+                local = instant.astimezone(ZoneInfo('America/Chicago'))
+                flagged = station == 'ALSIP' and hour >= 24
+                rows.append(dict(sensor_id=sensor, location_name=station,
+                    datetime_utc=instant.isoformat(), datetime_local=local.isoformat(),
+                    interval_end_utc=(instant + timedelta(hours=1)).isoformat(),
+                    date_local=local.date().isoformat(), hour_local=local.hour,
+                    pm25=10. + hour % 24 + (sensor == 2933), unit='µg/m³', has_flags=flagged,
+                    observed_count=1, expected_count=1, percent_coverage=100,
+                    quality_status='api_flagged' if flagged else 'valid'))
+        pd.DataFrame(rows).to_csv(cls.csv, index=False)
+        load(SNAPSHOT / 'daily_pm25.csv', SNAPSHOT / 'selected_stations.csv', cls.database,
+             [2933, 2070, 2934, 3277, 2087664], '2025-12-01', '2026-02-28',
+             'synthetic dashboard hourly regression')
+        spec = importlib.util.spec_from_file_location('dashboard_hourly_loader', ROOT / 'scripts/load_hourly_database.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.load(cls.csv, cls.database)
+
+    def app(self, **state):
+        app = self.AppTest.from_file(str(ROOT / 'dashboard/app.py'), default_timeout=60)
+        for key, value in state.items():
+            app.session_state[key] = value
+        app.run()
+        self.assertFalse(app.exception, [(e.value, e.stack_trace) for e in app.exception])
+        return app
+
+    def assert_ok(self, app):
+        self.assertFalse(app.exception, [(e.value, e.stack_trace) for e in app.exception])
+
+    @staticmethod
+    def metric(app, label):
+        return next(m.value for m in app.metric if m.label == label)
+
+    def hourly(self, source='CSV', **state):
+        return self.app(data_frequency='Hourly', hourly_source=source,
+                        hourly_csv=str(self.csv), hourly_database=str(self.database), **state)
+
+    def test_daily_chart_gallery_and_single_station_selection(self):
+        app = self.app()
+        self.assertEqual(self.metric(app, 'Station-days'), '450')
+        for chart in ('Daily line chart', 'Daily area chart', 'Daily bar chart', 'Scatter plot',
+                      'Monthly average bars', 'Box plot', 'Violin plot', 'Histogram',
+                      'Station-date heatmap', 'Correlation heatmap', 'Coverage by date'):
+            app.selectbox(key='gallery_chart_type').set_value(chart).run()
+            self.assert_ok(app)
+        app.multiselect[0].set_value(['ALSIP']).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, 'Station-days'), '90')
+
+    def test_missing_hourly_source_gives_real_preparation_commands(self):
+        missing = str(Path(self.temp.name) / 'missing.csv')
+        app = self.app(data_frequency='Hourly', hourly_source='CSV', hourly_csv=missing)
+        self.assertTrue(any('not been prepared' in w.value for w in app.warning))
+        commands = '\n'.join(c.value for c in app.code)
+        self.assertIn('scripts/fetch_hourly_for_dashboard.py', commands)
+        self.assertIn('scripts/load_hourly_database.py', commands)
+        self.assertNotIn('prepare_dashboard_data.py', commands)
+
+    def test_csv_hourly_gallery_and_station_with_no_valid_days(self):
+        app = self.hourly()
+        self.assertEqual(self.metric(app, 'Hourly values'), '70')
+        for chart in ('Date × hour heatmap', 'Weekday × hour heatmap', 'Calendar heatmap'):
+            app.selectbox(key='gallery').set_value(chart).run()
+            self.assert_ok(app)
+        self.assertTrue(any('daily_mean_from_hours' in table.value.columns for table in app.dataframe))
+
+    def test_sqlite_source_matches_csv_and_is_read_only(self):
+        before = self.database.read_bytes()
+        app = self.hourly('SQLite')
+        self.assertEqual(self.metric(app, 'Hourly values'), '70')
+        self.assertEqual(self.database.read_bytes(), before)
+
+    def test_auto_source_uses_populated_sqlite(self):
+        app = self.hourly('Auto')
+        self.assertEqual(self.metric(app, 'Hourly values'), '70')
+        self.assertTrue(any('SQLite' in c.value for c in app.caption))
+
+    def test_invalid_csv_shows_an_error_without_crashing(self):
+        bad = Path(self.temp.name) / 'bad.csv'
+        frame = pd.read_csv(self.csv)
+        frame.loc[0, 'unit'] = 'ppm'
+        frame.to_csv(bad, index=False)
+        app = self.app(data_frequency='Hourly', hourly_source='CSV', hourly_csv=str(bad))
+        self.assertTrue(any('mass concentration' in e.value for e in app.error))
+
+    def test_missing_quality_status_is_not_assumed_valid(self):
+        bad = Path(self.temp.name) / 'unknown.csv'
+        pd.read_csv(self.csv).drop(columns='quality_status').to_csv(bad, index=False)
+        app = self.app(data_frequency='Hourly', hourly_source='CSV', hourly_csv=str(bad))
+        self.assertTrue(any('No usable hourly data' in w.value for w in app.warning))
+
+    def test_auto_falls_back_to_csv_when_database_has_no_hours(self):
+        empty = Path(self.temp.name) / 'empty.sqlite3'
+        with closing(sqlite3.connect(empty)) as connection:
+            connection.execute('CREATE TABLE hourly_measurements (sensor_id INTEGER)')
+            connection.commit()
+        app = self.app(data_frequency='Hourly', hourly_source='Auto',
+                       hourly_csv=str(self.csv), hourly_database=str(empty))
+        self.assertEqual(self.metric(app, 'Hourly values'), '70')
+        self.assertTrue(any('CSV' in c.value for c in app.caption))
+
+
+if __name__ == '__main__':
+    unittest.main()

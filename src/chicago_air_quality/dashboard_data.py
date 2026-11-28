@@ -50,6 +50,19 @@ def monthly_means(daily):
     return monthly.rename(columns={'mean': 'mean_pm25', 'size': 'days'})
 
 
+def with_time_gaps(frame, time_column, frequency):
+    """Add display-only NaN rows so line charts break at missing calendar intervals."""
+    groups = []
+    for name, group in frame.groupby('location_name', sort=False):
+        group = group.set_index(time_column).sort_index()
+        timeline = pd.date_range(group.index.min(), group.index.max(), freq=frequency,
+                                 name=time_column)
+        expanded = group.reindex(timeline)
+        expanded['location_name'] = name
+        groups.append(expanded.reset_index())
+    return pd.concat(groups, ignore_index=True) if groups else frame.copy()
+
+
 def _consecutive_changes(series):
     """Today minus yesterday, only where yesterday is exactly one calendar day earlier."""
     full = series.reindex(pd.date_range(series.index.min(), series.index.max(), freq='D'))
