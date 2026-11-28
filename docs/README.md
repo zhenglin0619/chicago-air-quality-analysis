@@ -24,6 +24,7 @@ download the result directory and open it locally with its adjacent images.
 | Document | What it explains |
 | --- | --- |
 | [Three-month collection and cleaning](three_month_cleaning.md) | Winter scope, saved-source replay, 75% policy and independent checks |
+| [Optional hourly pipeline](hourly_pipeline.md) | Dependencies, live downloads, hourly quality rules and transactional SQLite imports |
 | [Data dictionary](data_dictionary.md) | Database fields, keys, units, quality states and input CSV contracts |
 | [Database loading](database_loading.md) | Import behavior, structural checks and a seven-day loading example |
 | [Analysis methods](basic_analysis.md) | SQL summaries, correlations, selected dates, figures and verification |

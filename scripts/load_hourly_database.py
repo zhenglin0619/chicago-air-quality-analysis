@@ -6,7 +6,7 @@ cause a rollback rather than silently replacing the existing evidence.
 
 Run from repository root:
  python scripts/load_hourly_database.py --csv data/hourly/hourly_pm25.csv \
-   --database data/database/three_month_2025-12_2026-02.sqlite3
+   --database data/workflow/air_quality.sqlite3
 """
 from __future__ import annotations
 
@@ -94,9 +94,18 @@ def canonical_status(value, flags, coverage, observed, expected):
     if value < 0: return 'negative_value'
     if flags == 1: return 'api_flagged'
     if flags is None: return 'unknown_flag'
-    if coverage is None: return 'unknown_hour_coverage'
-    if expected is not None and observed is not None and (expected <= 0 or observed > expected):
+    if coverage is not None and not 0 <= coverage <= 100:
         return 'invalid_hour_coverage'
+    if observed is not None and (observed < 0 or not float(observed).is_integer()):
+        return 'invalid_hour_coverage'
+    if expected is not None and (expected <= 0 or not float(expected).is_integer()):
+        return 'invalid_hour_coverage'
+    if expected is not None and observed is not None and observed > expected:
+        return 'invalid_hour_coverage'
+    if observed == 0 and coverage is not None and coverage > 0:
+        return 'invalid_hour_coverage'
+    if coverage is None or observed is None or expected is None:
+        return 'unknown_hour_coverage'
     if coverage < 75: return 'low_hour_coverage'
     return 'valid'
 
@@ -125,13 +134,16 @@ def parse_source(raw: bytes) -> list[tuple]:
         if row['unit'] not in ('µg/m³','μg/m³','ug/m3','µg/m3','μg/m3'):
             raise ValueError(f'Line {line}: unsupported unit {row["unit"]!r}')
         value = nullable_num(row['pm25'])
-        obs = nullable_num(row['observed_count'],low=0)
-        expected = nullable_num(row['expected_count'],low=0)
-        coverage = nullable_num(row['percent_coverage'],low=0,high=100)
+        obs = nullable_num(row['observed_count'])
+        expected = nullable_num(row['expected_count'])
+        coverage = nullable_num(row['percent_coverage'])
         flags = nullable_flag(row['has_flags'])
         status = canonical_status(value,flags,coverage,obs,expected)
         # The importer independently verifies quality instead of trusting CSV labels.
-        if row['quality_status'] not in (status,'unknown_coverage'):
+        supplied_status = row['quality_status']
+        if supplied_status == 'unknown_coverage':
+            supplied_status = 'unknown_hour_coverage'
+        if supplied_status != status:
             raise ValueError(f'Line {line}: CSV quality_status disagrees with checked fields ({status})')
         key=(sid,start.isoformat())
         if key in seen: raise ValueError(f'Line {line}: duplicate sensor-hour {key}')
@@ -202,7 +214,7 @@ def load(csv_path: Path, db_path: Path) -> dict:
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--csv',type=Path,default=PROJECT/'data/hourly/hourly_pm25.csv')
-    parser.add_argument('--database',type=Path,default=PROJECT/'data/database/three_month_2025-12_2026-02.sqlite3')
+    parser.add_argument('--database',type=Path,default=PROJECT/'data/workflow/air_quality.sqlite3')
     args=parser.parse_args()
     print(json.dumps(load(args.csv,args.database),indent=2,ensure_ascii=False))
 

@@ -58,6 +58,30 @@ def numeric(value):
         return None
 
 
+def coverage_status(coverage):
+    """Screen hourly coverage without equating time coverage with count completeness."""
+    percent = numeric(coverage.get("percentCoverage"))
+    observed = numeric(coverage.get("observedCount"))
+    expected = numeric(coverage.get("expectedCount"))
+    for key, number in (("percentCoverage", percent), ("observedCount", observed),
+                        ("expectedCount", expected)):
+        if coverage.get(key) is not None and number is None:
+            return "invalid_hour_coverage"
+    if percent is not None and not 0 <= percent <= 100:
+        return "invalid_hour_coverage"
+    if observed is not None and (observed < 0 or not observed.is_integer()):
+        return "invalid_hour_coverage"
+    if expected is not None and (expected <= 0 or not expected.is_integer()):
+        return "invalid_hour_coverage"
+    if observed is not None and expected is not None and observed > expected:
+        return "invalid_hour_coverage"
+    if observed == 0 and percent is not None and percent > 0:
+        return "invalid_hour_coverage"
+    if percent is None or observed is None or expected is None:
+        return "unknown_hour_coverage"
+    return "low_hour_coverage" if percent < 75 else "valid"
+
+
 def parse_hour(raw: dict, sensor_id: int, station: dict) -> dict:
     """Use the interval START for local day/hour, not the time-ending label."""
     parameter = raw.get("parameter") or {}
@@ -71,11 +95,14 @@ def parse_hour(raw: dict, sensor_id: int, station: dict) -> dict:
     finish = (period.get("datetimeTo") or {}).get("utc")
     if not begin:
         raise ValueError(f"Sensor {sensor_id}: missing period.datetimeFrom.utc")
+    if not finish:
+        raise ValueError(f"Sensor {sensor_id}: missing period.datetimeTo.utc")
     t_utc = datetime.fromisoformat(begin.replace("Z", "+00:00"))
-    if t_utc.tzinfo is None:
+    end_utc = datetime.fromisoformat(finish.replace("Z", "+00:00"))
+    if t_utc.tzinfo is None or end_utc.tzinfo is None:
         raise ValueError("OpenAQ returned a timezone-naive timestamp")
     t_utc = t_utc.astimezone(timezone.utc)
-    end_utc = datetime.fromisoformat(finish.replace("Z", "+00:00")).astimezone(timezone.utc) if finish else t_utc + timedelta(hours=1)
+    end_utc = end_utc.astimezone(timezone.utc)
     if end_utc - t_utc != timedelta(hours=1):
         raise ValueError("Expected a one-hour OpenAQ aggregate interval")
     # Preserve unique UTC instants even during autumn DST repeated local hours.
@@ -90,21 +117,10 @@ def parse_hour(raw: dict, sensor_id: int, station: dict) -> dict:
         status = "negative_value"
     elif flagged is True:
         status = "api_flagged"
-    elif flagged is None:
+    elif flagged is not False:
         status = "unknown_flag"
-    elif percent is None:
-        status = "unknown_hour_coverage"
-    elif not 0 <= percent <= 100 or (
-        numeric(coverage.get("observedCount")) is not None
-        and numeric(coverage.get("expectedCount")) is not None
-        and (numeric(coverage.get("expectedCount")) <= 0
-             or numeric(coverage.get("observedCount")) > numeric(coverage.get("expectedCount")))
-    ):
-        status = "invalid_hour_coverage"
-    elif percent < 75:
-        status = "low_hour_coverage"
     else:
-        status = "valid"
+        status = coverage_status(coverage)
     return {
         "sensor_id": sensor_id, "location_name": station["location_name"],
         "datetime_utc": t_utc.isoformat(), "datetime_local": t_local.isoformat(),
