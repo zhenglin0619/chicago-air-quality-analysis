@@ -19,7 +19,7 @@ and the dashboard provide entry points around that package.
 | Analysis | [`analysis.py`](../src/chicago_air_quality/analysis.py), [`station_comparison.py`](../src/chicago_air_quality/station_comparison.py), [`sql/basic_analysis/`](../src/chicago_air_quality/sql/basic_analysis/) | Select one verified run, summarize in SQL, calculate descriptive comparisons, export figures and reports |
 | Independent verification | [`verification/`](../src/chicago_air_quality/verification/) | Check quality decisions and analysis against source evidence |
 | Orchestration | [`dags/pm25_pipeline.py`](../dags/pm25_pipeline.py) | Invoke the same CLI commands in dependency order and record timings |
-| Interactive exploration | [`dashboard/app.py`](../dashboard/app.py), [`dashboard_data.py`](../src/chicago_air_quality/dashboard_data.py) | Read verified CSV exports, apply display filters and calculate summaries for the selection |
+| Interactive exploration | [`dashboard/app.py`](../dashboard/app.py), [`dashboard_data.py`](../src/chicago_air_quality/dashboard_data.py) | One Daily/Hourly app: read daily result CSVs and optional hourly CSV/SQLite inputs, filter and summarize the selection |
 
 Dependencies flow from command-line entries into the package. Package modules
 never import executable scripts. Verification does not import the decision rules
@@ -48,8 +48,12 @@ the original observations.
 
 Analysis opens SQLite read-only and selects exactly one verified winter 75%
 run. It writes result CSVs, a report, figures, verification and provenance to a
-new output directory. The dashboard reads CSV exports rather than SQLite; its
-coverage filter hides already accepted rows and does not rerun cleaning.
+new output directory. The Daily dashboard reads those CSV exports; its coverage
+filter hides already accepted rows and does not rerun cleaning. The Hourly view
+reads the optional collector's CSV or opens its SQLite tables read-only. Auto
+mode prefers a populated hourly table and otherwise falls back to the CSV.
+Hourly extraction/import are separate commands, outside the existing daily DAG.
+See [the hourly pipeline](hourly_pipeline.md) for quality rules and setup.
 
 ### Database layers
 
@@ -98,7 +102,7 @@ and 75% quality policy. See [Airflow run instructions](running.md#run-the-whole-
 | --- | --- | --- |
 | Manual pipeline | `Dockerfile` installs Python dependencies and the package | Explicit source/data paths; results persist through the mounted `data/` directory |
 | Airflow DAG | `Dockerfile.airflow` and `docker-compose.yml` | Same scripts, one workspace per run, task timings and pipeline summary |
-| Streamlit | Host Python with `requirements-dashboard.txt` and the installed package | Defaults to committed winter result CSVs and station metadata; can point to a new analysis run |
+| Streamlit | Host Python with `requirements-dashboard.txt` and the installed package | `dashboard/app.py` is the single entry; defaults to committed daily results, with configurable hourly CSV/SQLite inputs |
 | Local development | Python 3.12 or newer, editable package install | Same package imports as tests; no `sys.path` changes required |
 
 SQL queries resolve as installed package resources. Input and output paths stay
@@ -124,6 +128,9 @@ current package paths and hashes. Historical snapshot hashes remain unchanged.
 
 The [Offline checks workflow](../.github/workflows/offline-checks.yml) builds the
 pipeline image and runs repository tests with networking disabled.
+It then extends that image with the dashboard dependencies, mounts the app and
+published daily results read-only, and runs the Daily/Hourly dashboard tests
+offline, including synthetic hourly CSV and SQLite cases.
 The [Airflow DAG check](../.github/workflows/airflow-dag-check.yml) checks DAG
 imports and runs the saved-snapshot pipeline, requiring successful steps and
 450 analysis-ready rows. These workflows run for PRs into `develop` or `main`,

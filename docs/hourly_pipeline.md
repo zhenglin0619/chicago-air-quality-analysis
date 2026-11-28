@@ -5,8 +5,9 @@
 The main study still uses the verified daily winter observations. These optional
 commands fetch real OpenAQ hourly aggregates for the same five sensors and add
 separate tables to an existing daily SQLite database. They do not run through the
-current Airflow DAG. The existing `dashboard/app.py` displays daily results;
-the integrated Daily/Hourly interface is separate work in PR #17.
+current Airflow DAG. The integrated `dashboard/app.py` has Daily and Hourly views;
+the Daily view works immediately with committed results, while Hourly needs one
+of the generated inputs described below.
 
 ## Install and prepare
 
@@ -50,6 +51,20 @@ To fetch and import the five-station winter scope:
 python scripts/fetch_hourly_for_dashboard.py
 python scripts/load_hourly_database.py --csv data/hourly/hourly_pm25.csv --database data/workflow/air_quality.sqlite3
 ```
+
+To explore the data, install the optional UI dependencies and launch the single
+dashboard entry point:
+
+```bash
+python -m pip install -r requirements-dashboard.txt
+python -m streamlit run dashboard/app.py
+```
+
+Choose **Hourly** in the sidebar. Under **Data source**, Auto mode prefers a
+populated hourly table in `data/workflow/air_quality.sqlite3`, then falls back to
+`data/hourly/hourly_pm25.csv`. Select CSV or SQLite explicitly, or change the
+paths to use an Airflow database or another download. Reading CSV requires no
+database import. The app opens SQLite read-only and never fetches data itself.
 
 Downloading requires a live API key and internet access. The collector preserves
 responses under `data/hourly/raw/`, writes the hourly CSV and a manifest, and

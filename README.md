@@ -52,7 +52,8 @@ flowchart TD
 ```
 
 **Data flow:** collect → load → clean and verify → analyze and verify → view.
-Airflow runs the existing commands; the dashboard reads the exported CSVs.
+Airflow runs the existing daily commands. The dashboard reads daily result CSVs
+and optional hourly CSVs or SQLite tables through one Daily/Hourly selector.
 See [architecture](docs/architecture.md) for module responsibilities, the database
 layers, and the eight-task DAG.
 
@@ -112,7 +113,7 @@ evidence. See [local outputs and version control](docs/running.md#local-outputs-
 | Collection and data preparation | Saved winter snapshot, offline replay, optional live fetch, SQLite loading, quality decisions and independent checks implemented |
 | Exploratory analysis | Station/monthly summaries, correlations, selected-date comparisons and seven generated figures implemented |
 | Orchestration | Eight-task Airflow DAG implemented |
-| Interactive exploration | Streamlit dashboard for verified daily CSV exports implemented |
+| Interactive exploration | Integrated Daily/Hourly Streamlit dashboard; daily exports work immediately, hourly CSV/SQLite inputs are prepared separately |
 | Automated checks | Docker offline tests and Airflow DAG snapshot checks configured in GitHub Actions |
 | Final presentation | Still to be completed |
 
