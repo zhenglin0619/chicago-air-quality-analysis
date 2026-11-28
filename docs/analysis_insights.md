@@ -119,12 +119,13 @@ Five monitors and one winter cannot establish citywide, annual or causal conclus
 450 station-days are only 90 aligned dates. PM2.5 concentrations are not AQI values.
 
 **Readiness:** the agreed descriptive questions now have evidence, figures and
-checks. Course-required DAG integration, team review and the final presentation
-remain; this is not a claim that the whole final project is complete.
+checks. See the [project implementation status](../README.md#implementation-status)
+for current DAG and presentation readiness; this is not a claim that the whole
+final project is complete.
 
 ## Read or reproduce
 
-- [Step-by-step workflow](../README.md): get data → load → clean → analyze → view.
+- [Step-by-step workflow](running.md): get data → load → clean → analyze → view.
 - [Analysis methods](basic_analysis.md) and [review/reproduction record](analysis_review.md).
 - [Saved English HTML report](results/winter_75/report.html): download the result
   directory together and open `report.html` locally; GitHub displays HTML source.
