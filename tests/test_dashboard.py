@@ -79,14 +79,37 @@ class DashboardDataTests(unittest.TestCase):
         self.assertTrue(np.isnan(corr.r_levels.iloc[0]))
 
 
-@unittest.skipUnless(importlib.util.find_spec('streamlit') and (ROOT / dd.DEFAULT_RESULTS / 'daily_values.csv').exists(),
-                     'needs streamlit (requirements-dashboard.txt) and the committed docs/results snapshot')
+class DashboardGapTests(unittest.TestCase):
+    def test_missing_hours_insert_nan_without_changing_source(self):
+        times = pd.to_datetime(['2026-02-15T06:00:00Z', '2026-02-15T08:00:00Z'])
+        frame = pd.DataFrame({'datetime_utc': times, 'location_name': ['CHI_COM'] * 2,
+                              'pm25': [10., 20.]})
+        expanded = dd.with_time_gaps(frame, 'datetime_utc', 'h')
+        self.assertEqual(len(expanded), 3)
+        self.assertTrue(np.isnan(expanded.pm25.iloc[1]))
+        self.assertEqual(expanded.location_name.tolist(), ['CHI_COM'] * 3)
+        self.assertEqual(len(frame), 2)
+
+    def test_missing_days_do_not_mix_station_values(self):
+        frame = pd.DataFrame({'date': pd.to_datetime(['2026-02-01', '2026-02-03', '2026-02-02']),
+                              'location_name': ['CHI_COM', 'CHI_COM', 'ALSIP'],
+                              'pm25': [10., 30., 99.]})
+        expanded = dd.with_time_gaps(frame, 'date', 'D')
+        gap = expanded[(expanded.location_name == 'CHI_COM') & (expanded.date == '2026-02-02')]
+        self.assertTrue(gap.pm25.isna().all())
+        self.assertEqual(expanded[expanded.location_name == 'ALSIP'].pm25.tolist(), [99.])
+
+
+@unittest.skipUnless(importlib.util.find_spec('streamlit') and importlib.util.find_spec('plotly')
+                     and (ROOT / 'dashboard/app.py').exists()
+                     and (ROOT / dd.DEFAULT_RESULTS / 'daily_values.csv').exists(),
+                     'needs dashboard dependencies, app and the committed docs/results snapshot')
 class DashboardAppSmokeTest(unittest.TestCase):
     def test_app_renders_without_exceptions(self):
         from streamlit.testing.v1 import AppTest
         app = AppTest.from_file(str(ROOT / 'dashboard/app.py'), default_timeout=60).run()
         self.assertFalse(app.exception, [e.value for e in app.exception])
-        self.assertEqual(app.metric[0].value, '450')
-        app.sidebar.slider[1].set_value(100).run()
+        self.assertEqual(next(m.value for m in app.metric if m.label == 'Station-days'), '450')
+        app.slider(key='daily_coverage').set_value(100).run()
         self.assertFalse(app.exception, [e.value for e in app.exception])
-        self.assertEqual(app.metric[0].value, '428')
+        self.assertEqual(next(m.value for m in app.metric if m.label == 'Station-days'), '428')

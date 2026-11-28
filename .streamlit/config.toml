@@ -1,6 +1,10 @@
 [theme]
-# Neutral accent so widget chips are not mistaken for a station color.
+# Preserve the team’s neutral project theme.
 primaryColor = "#172a3a"
 
 [browser]
 gatherUsageStats = false
+
+[client]
+# Daily/Hourly is chosen from the shared Data frequency dropdown instead.
+showSidebarNavigation = false

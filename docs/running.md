@@ -148,11 +148,13 @@ columns if Excel shows `####`; do not edit the source snapshot to fix display is
 
 ## Explore the results in the interactive dashboard
 
-A Streamlit dashboard lets you filter stations, dates and coverage, hover for exact
-values, and recompute pair correlations for the current selection. It reads the
-verified CSV exports only (never the database), so it works straight after cloning
-using the committed `docs/results/winter_75/` snapshot. It needs Python 3.12 or
-newer on the host. From the repository root, choose your shell:
+The single Streamlit entry point, `dashboard/app.py`, has a **Daily / Hourly**
+selector. Daily reads verified CSV exports and works straight after cloning with
+the committed `docs/results/winter_75/` snapshot. Hourly reads an optional local
+CSV or SQLite table prepared by [the hourly pipeline](hourly_pipeline.md).
+The UI never downloads data or writes to the database. It needs Python 3.12 or
+newer on the host, plus the Streamlit and Plotly dashboard dependencies.
+From the repository root, choose your shell:
 
 **Windows PowerShell**
 
@@ -172,21 +174,38 @@ python -m pip install -r requirements.txt -r requirements-dashboard.txt -e .
 python -m streamlit run dashboard/app.py
 ```
 
-Then open http://localhost:8501. To view your own run, open **Data source** in the
-sidebar and set the folder to e.g. `data/workflow/analysis`.
+Then open http://localhost:8501. To view your own daily run, open **Data source**
+in the sidebar and set **Daily analysis output folder** to e.g.
+`data/workflow/analysis`, or to an Airflow run's analysis folder.
 
 | Tab | What it shows |
 | --- | --- |
-| Trends | Station map, daily time series with a hover crosshair, station × date heatmap |
-| Compare stations | Distributions, monthly means, station statistics table |
-| Do they move together? | Pearson r per pair for levels and day-to-day changes, recomputed for the filter |
-| Day explorer | Any date vs. each station's median of the other shown days |
-| Data | The filtered station-days, downloadable as CSV |
+| Daily: Overview / Chart gallery / Calendar explorer | Daily trends, selectable chart types and calendar heatmaps |
+| Daily: Compare stations / Correlations / Pollution events | Distributions, monthly means, paired comparisons, correlations and selected-day baselines |
+| Daily: Data quality / Station map / Data explorer | Display coverage, monitor positions and downloadable daily values |
+| Hourly: Trends / Single-day drilldown / Heatmaps | Recorded hourly observations, temporal profiles and calendar views |
+| Hourly: Station comparisons / Pollution episodes | Paired UTC-hour comparisons and exploratory high-hour rankings |
+| Hourly: Coverage & daily check / Data & export | Displayed-hour completeness, hourly-to-daily comparison and CSV downloads |
 
 The coverage slider only **hides** retained partial-coverage days; it does not re-run
 the 100% cleaning policy. Day-to-day changes never bridge a hidden day. With no filters,
-the dashboard's statistics and correlations match the verified exports (checked in
-`tests/test_dashboard.py`). Streamlit is kept out of the pipeline image on purpose.
+the daily statistics and correlations match the verified exports (checked in
+`tests/test_dashboard.py`). Hourly defaults to the collector's valid quality
+states. Source coverage percentages and the fraction of usable hours per day
+are separate quantities. Turning off hourly quality checks includes flagged or
+low-coverage nonnegative values in displayed summaries; it does not change stored
+quality decisions. Reconciliation uses the same daily analysis folder selected
+in the sidebar. Missing time intervals break line charts without filling
+concentrations; map tiles require internet access.
+
+Streamlit and Plotly stay out of the pipeline image. The offline CI workflow
+also builds an extended dashboard test image and tests both views with networking
+disabled, using committed daily results and synthetic hourly inputs. To run the
+same dashboard checks locally after installing the UI dependencies:
+
+```bash
+python -m unittest discover -s tests -p 'test_dashboard*.py' -v
+```
 
 ## Run the whole pipeline with Airflow
 

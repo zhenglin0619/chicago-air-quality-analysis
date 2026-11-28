@@ -36,3 +36,23 @@ jobs:
             --volume "$GITHUB_WORKSPACE/tests:/app/tests:ro" \
             chicago-air-quality:ci \
             python -m unittest discover -s tests -v
+
+      - name: Build dashboard test environment
+        run: |
+          docker build --file - --tag chicago-air-quality-dashboard:ci . <<'DOCKERFILE'
+          FROM chicago-air-quality:ci
+          COPY requirements-dashboard.txt /tmp/requirements-dashboard.txt
+          RUN python -m pip install --no-cache-dir -r /tmp/requirements-dashboard.txt
+          DOCKERFILE
+
+      - name: Test Daily and Hourly dashboard without network access
+        run: |
+          docker run --rm --network none \
+            --env OPENAQ_API_KEY= \
+            --env MPLCONFIGDIR=/tmp/matplotlib \
+            --volume "$GITHUB_WORKSPACE/data:/app/data:ro" \
+            --volume "$GITHUB_WORKSPACE/tests:/app/tests:ro" \
+            --volume "$GITHUB_WORKSPACE/dashboard:/app/dashboard:ro" \
+            --volume "$GITHUB_WORKSPACE/docs/results:/app/docs/results:ro" \
+            chicago-air-quality-dashboard:ci \
+            python -m unittest discover -s tests -p 'test_dashboard*.py' -v
