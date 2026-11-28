@@ -103,7 +103,7 @@ reproduction evidence above is the retained historical record.
 
 ## Current execution and historical evidence
 
-Use the [README](../README.md) for the supported execution commands and output
+Use the [run guide](running.md) for the supported execution commands and output
 locations. Preparation and analysis have been merged into `develop`. The 47-test
 count and Docker results above describe the original pre-publication run, not a
 fresh test of every subsequent revision. Run the current suite to verify a new

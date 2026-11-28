@@ -36,7 +36,7 @@ def get_station_data(bbox):
 
         data = request_with_retry(BASE_URL, params, headers)
 
-        with open(f"data/raw/stations_{timestamp}_page_{page}.json", "w") as f:
+        with open(f"data/raw/stations_{timestamp}_page_{page}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
         if not isinstance(data, dict) or not isinstance(data.get("results"), list):
@@ -64,7 +64,7 @@ def get_station_data(bbox):
                     "location_last_utc": (location.get("datetimeLast") or {}).get("utc")
                 })
 
-        with open("logs/stations.log", "a") as log_file:
+        with open("logs/stations.log", "a", encoding="utf-8") as log_file:
             log_file.write(f"{timestamp} - Page {page}: fetched {len(locations)} locations for {bbox}\n")
 
         print(f"Page {page}: fetched {len(locations)} locations")
@@ -79,7 +79,7 @@ def get_station_data(bbox):
               "timezone", "latitude", "longitude", "is_monitor", "provider",
               "location_first_utc", "location_last_utc"]
 
-    with open("data/candidate_stations.csv", "w", newline="") as f:
+    with open("data/candidate_stations.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)

@@ -1,6 +1,6 @@
 # Winter analysis methods and verification
 
-The [README](../README.md) is the complete execution entry point: get data, load,
+The [run guide](running.md) is the complete execution entry point: get data, load,
 clean, analyze, and view. This document explains how the calculations work.
 
 ## Scope
@@ -14,7 +14,7 @@ Its minimum reported coverage is 92%; acceptance is not measurement certificatio
 
 This follows the existing README research questions and the station/period choice
 from PR #2, with PR #5's completeness convention and PR #7's independently checked
-preparation. Preparation and analysis are merged into `develop`. Use the current README for
+preparation. Preparation and analysis are merged into `develop`. Use the current [run guide](running.md) for
 execution commands and the reproduction record below for historical validation.
 
 ## SQL selection and summaries
@@ -152,8 +152,9 @@ correct display issues. The report must stay beside its image files.
 
 The scoped exploratory questions now have statistics, visuals, interpretation and
 source-based cross-checks. This is a complete descriptive analysis for the agreed
-five-monitor winter sample, not completion of the entire course project. DAG
-integration, team review/merge and the final presentation remain.
+five-monitor winter sample, not completion of the entire course project. See the
+[project implementation status](../README.md#implementation-status) for current
+DAG and presentation readiness.
 
 The monitors are not a representative Chicago-wide sample; three winter months do
 not establish annual or seasonal patterns. Daily means hide short peaks. PM2.5 is
