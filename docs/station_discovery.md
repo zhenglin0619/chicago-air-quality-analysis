@@ -31,4 +31,4 @@ inspect the local error and confirm the key without printing or sharing it.
 PR #5's proposed discovery safety changes are separate from this local analysis
 work; they are not silently merged by following these instructions.
 
-For the current reproducible analysis, return to the [main workflow](../README.md).
+For the current reproducible analysis, return to the [main workflow](running.md).
