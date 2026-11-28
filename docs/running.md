@@ -1,0 +1,336 @@
+# Run and reproduce the project
+
+[Project overview](../README.md) · [Architecture](architecture.md) · [Documentation index](README.md)
+
+Use this guide to run the existing five-monitor winter workflow. For the research
+questions, scope and findings, start with the [project overview](../README.md).
+All commands run from the repository root, even though this guide lives in `docs/`.
+
+Choose an entry point:
+
+- [Manual Docker pipeline](#manual-docker-pipeline): replay → load → clean → analyze → verify.
+- [Interactive dashboard](#explore-the-results-in-the-interactive-dashboard): browse the saved CSV results.
+- [Optional hourly pipeline](hourly_pipeline.md): fetch live hourly aggregates and import them into the daily database.
+- [Airflow DAG](#run-the-whole-pipeline-with-airflow): run the same pipeline with task dependencies and timings.
+- [Tests and CI](#testing-and-reproducibility): validate the checkout without a live API key.
+- [Optional coverage comparison](#compare-coverage-for-an-explicit-scope) and [local outputs](#local-outputs-and-version-control).
+
+## Get the project
+
+The preparation and analysis are merged into `develop`. Use that branch for the
+workflow below; `main` may not yet include the latest project work.
+
+```bash
+git clone --branch develop https://github.com/zhenglin0619/chicago-air-quality-analysis.git
+cd chicago-air-quality-analysis
+```
+
+## Manual Docker pipeline
+
+### Before starting
+
+Install Git and Docker Desktop, and start Docker Desktop. Obtain a checkout of
+the reviewed project revision (repository: [chicago-air-quality-analysis](https://github.com/zhenglin0619/chicago-air-quality-analysis)).
+Open PowerShell **in the repository folder containing `Dockerfile`**. Windows
+users can right-click that folder and select **Open in Terminal**. You do not need
+Python installed on the host.
+
+```powershell
+docker build -t chicago-air-quality .
+```
+
+Only the Docker build needs internet access for dependencies. The default workflow
+below replays saved real API responses and then runs fully offline, without a key.
+Use a fresh `data/workflow` directory. Existing snapshot and analysis directories
+are deliberately never overwritten; for a repeat, replace `data/workflow` with
+another unused path in **every** command. Keep the quoted volume argument when
+paths contain spaces. Stop and resolve any error before proceeding.
+
+### 1. Get data
+
+#### Recommended: replay the committed real API snapshot
+
+This validates saved response hashes and recreates measurement CSVs and station
+metadata. It does not contact OpenAQ or synthesize measurements. The raw responses
+were originally downloaded from the live API and remain available for inspection.
+
+```powershell
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/collect_three_months.py --start 2025-12-01 --end 2026-02-28 --sensors 2933 2070 2934 3277 2087664 --replay data/samples/2025-12-01_2026-02-28 --output-dir data/workflow/snapshot
+```
+
+Output: `data/workflow/snapshot/`, including original JSON responses,
+`daily_pm25.csv`, `selected_stations.csv`, and request provenance. The collector's
+strict/full-coverage diagnostic may flag 22 partial days; the agreed 75% cleaning
+policy is applied in step 3. A daily record being present does not mean every hour
+was observed.
+
+#### Optional alternative: fetch the same period from OpenAQ again
+
+Use this **instead of** the replay command, with a fresh output path. Set your own
+`OPENAQ_API_KEY` in a local `.env` using `.env.example` as the template. Do not
+commit or share the key. Previously verified station metadata supplies candidate
+IDs; live metadata and location membership are checked again. New upstream data
+can legitimately differ from the saved snapshot. This fixed-scope analysis stops
+if it no longer has the agreed complete 450-row quality-approved grid.
+
+```powershell
+docker run --rm --env-file .env -v "${PWD}/data:/app/data" chicago-air-quality python scripts/collect_three_months.py --start 2025-12-01 --end 2026-02-28 --sensors 2933 2070 2934 3277 2087664 --candidates data/samples/2025-12-01_2026-02-28/selected_stations.csv --output-dir data/workflow/snapshot
+```
+
+See [collection and cleaning methods](three_month_cleaning.md). Broad station
+discovery remains available separately in [the discovery guide](station_discovery.md).
+It produces metadata, not concentration observations, and is not required to replay
+this agreed five-station sample.
+
+### 2. Load the database
+
+```powershell
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/load_database.py --measurements data/workflow/snapshot/daily_pm25.csv --metadata data/workflow/snapshot/selected_stations.csv --database data/workflow/air_quality.sqlite3 --sensors 2933 2070 2934 3277 2087664 --date-from 2025-12-01 --date-to 2026-02-28 --source-reference verified-winter-snapshot --report data/workflow/load_report.json
+```
+
+Output: a new SQLite database plus an import report. Expected: 450 measurements,
+five sensors, five locations, no duplicate sensor/date keys, and successful
+integrity/foreign-key/round-trip checks. Loading retains raw values and warnings;
+it does not itself declare measurements analysis-ready. See [database design and
+loading](database_loading.md).
+
+### 3. Clean and verify
+
+```powershell
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/clean_measurements.py --database data/workflow/air_quality.sqlite3 --snapshot data/workflow/snapshot --sensors 2933 2070 2934 3277 2087664 --date-from 2025-12-01 --date-to 2026-02-28 --min-coverage 75 --output-dir data/workflow/cleaning
+```
+
+Output: a verified quality layer in SQLite and a versioned folder containing
+`analysis_ready.csv`, `quality_results.csv` and `verification.json`. For the saved
+snapshot, 450 records are accepted with no unresolved review cases. Values are not
+filled, interpolated, changed, or removed merely because they are high. Original
+source tables remain unchanged. See [75% policy and cross-check rationale](three_month_cleaning.md).
+
+### 4. Analyze
+
+```powershell
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/analyze_basic.py --database data/workflow/air_quality.sqlite3 --snapshot data/workflow/snapshot --output-dir data/workflow/analysis
+```
+
+The database is opened read-only. The script selects the unique verified winter
+75% run, never mixes the 100% alternative into the analysis, and stops if multiple
+matching runs require an explicit `--run-id`. SQL joins and aggregates the data;
+Python produces descriptive statistics/figures and independently verifies them
+against source records. See [analysis methods and outputs](basic_analysis.md).
+
+Verify the saved numerical outputs again in a separate process:
+
+```powershell
+docker run --rm --network none -v "${PWD}/data:/app/data:ro" chicago-air-quality python scripts/verify_basic_analysis.py --database data/workflow/air_quality.sqlite3 --snapshot data/workflow/snapshot --output-dir data/workflow/analysis
+```
+
+### 5. View the results
+
+Open **`data/workflow/analysis/report.html`** in your web browser (double-click it
+in File Explorer). It contains the English findings, seven figures, detailed
+statistics, methods/limits, and links to CSVs. Keep its adjacent PNG files with it.
+
+| File in `data/workflow/analysis/` | Purpose |
+| --- | --- |
+| `report.html`, `findings.md` | Generated report and automatic summary; use [analysis insights](analysis_insights.md) for the main interpretation |
+| `station_summary.csv`, `monthly_summary.csv` | Overall and monthly station statistics |
+| `daily_values.csv`, `trace_examples.csv` | Values and source row pointers |
+| `date_summary.csv`, `paired_daily.csv` | Date alignment and paired observations |
+| `correlations.csv` | Ten unique pairs, sample counts and three correlation measures |
+| `event_comparison.csv` | Two selection rules, event values and other-day median baselines |
+| Seven `.png` and `.svg` figures | Station map, daily heatmap, time series, distributions, monthly means, correlations, selected dates |
+| `verification.json`, `provenance.json` | Checks, input/code/output hashes and versions |
+
+The two event rules may select the same date; if so, the figure shows that date
+once. Ten rule/station rows then represent five distinct station/date observations.
+New CSVs use UTF-8 with a BOM so Excel displays `µg/m³` correctly. Widen date
+columns if Excel shows `####`; do not edit the source snapshot to fix display issues.
+
+## Explore the results in the interactive dashboard
+
+A Streamlit dashboard lets you filter stations, dates and coverage, hover for exact
+values, and recompute pair correlations for the current selection. It reads the
+verified CSV exports only (never the database), so it works straight after cloning
+using the committed `docs/results/winter_75/` snapshot. It needs Python 3.12 or
+newer on the host. From the repository root, choose your shell:
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt -r requirements-dashboard.txt -e .
+python -m streamlit run dashboard/app.py
+```
+
+**macOS / Linux / Git Bash**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt -r requirements-dashboard.txt -e .
+python -m streamlit run dashboard/app.py
+```
+
+Then open http://localhost:8501. To view your own run, open **Data source** in the
+sidebar and set the folder to e.g. `data/workflow/analysis`.
+
+| Tab | What it shows |
+| --- | --- |
+| Trends | Station map, daily time series with a hover crosshair, station × date heatmap |
+| Compare stations | Distributions, monthly means, station statistics table |
+| Do they move together? | Pearson r per pair for levels and day-to-day changes, recomputed for the filter |
+| Day explorer | Any date vs. each station's median of the other shown days |
+| Data | The filtered station-days, downloadable as CSV |
+
+The coverage slider only **hides** retained partial-coverage days; it does not re-run
+the 100% cleaning policy. Day-to-day changes never bridge a hidden day. With no filters,
+the dashboard's statistics and correlations match the verified exports (checked in
+`tests/test_dashboard.py`). Streamlit is kept out of the pipeline image on purpose.
+
+## Run the whole pipeline with Airflow
+
+Steps 1–5 can also run as one Airflow DAG, `pm25_pipeline`, which calls the same
+scripts in order and records how long each step takes:
+
+```text
+                ┌→ check_completeness ─────────────────────────────────────────────────┐
+collect_data ───┤                                                                      ├→ summarize
+                └→ load_database → clean_data → verify_cleaning → analyze → verify_analysis ┘
+```
+
+Start Airflow from the repository folder (the first build takes a few minutes):
+
+```powershell
+docker compose up --build -d
+```
+
+Open <http://localhost:8080>, select **pm25_pipeline**, click **Trigger**, choose a
+`source`, and confirm:
+
+| `source` | What it does |
+| --- | --- |
+| `snapshot` | Replays the committed real API responses offline; no API key needed |
+| `api` (default) | Downloads the same period from OpenAQ; needs `OPENAQ_API_KEY` in `.env` |
+
+The DAG always uses the agreed scope above (five sensors, December 1, 2025 to
+February 28, 2026, 75% coverage policy); only `source` can be changed. All eight
+tasks turn green when the run succeeds. Each run writes to its own folder
+`data/airflow_runs/<sanitized-run-id>_<hash>/`, including `analysis/report.html` and
+`pipeline_summary.json` (seconds per step and analysis-ready row count). The
+**Gantt** view shows the same timings.
+
+Stop Airflow when finished:
+
+```powershell
+docker compose down
+```
+
+The web interface is bound to `127.0.0.1` and has no login, so it is reachable
+only from your own computer. Run history is kept in a Docker volume between
+restarts; `docker compose down -v` also deletes it.
+
+## Testing and reproducibility
+
+```powershell
+docker run --rm --network none -v "${PWD}/data:/app/data:ro" -v "${PWD}/tests:/app/tests:ro" chicago-air-quality python -m unittest discover -s tests -q
+```
+
+Tests create temporary databases and include deliberately wrong summaries,
+duplicates, corrupted paired values/correlations/baselines, and policy-selection
+checks. Simulated HTTP retry messages in the tests do not indicate live API calls.
+[Analysis review and clean-environment evidence](analysis_review.md) records
+what was actually checked. Generated workspaces are ignored by Git; no binary
+database, `.env`, local API key or generated working directory needs to be committed.
+
+## Compare coverage for an explicit scope
+
+The completeness report requires the same sensors and inclusive local dates used
+for the measurement export. For example, after fetching the five default sensors:
+
+```bash
+python scripts/check_completeness.py --sensors 2933 2070 2934 3277 2087664 --date-from 2024-11-01 --date-to 2026-10-31
+```
+
+Run this inside the existing Docker image by placing the command after the image
+name in the documented `docker run` invocation. Mount `data` to persist results.
+The report writes `completeness_by_month.csv`, `completeness_windows.csv`, and
+`quality_counts.csv`. Monthly columns use sensor IDs; printed labels include names.
+Absent sensors and missing months count as zero. Duplicate sensor/date records,
+out-of-scope rows, and invalid coverage percentages are rejected. Partial boundary
+months use only requested days as their denominator and are excluded from complete
+three-month rankings. Coverage attainment is separate from concentration/flag review;
+it is not certification that an observation is suitable for analysis.
+
+Station discovery now exports the pollutant `parameter` from returned metadata.
+Existing candidate CSVs are not rewritten automatically. Discovery metadata still
+requires source/sensor verification before database loading; the seven-day pilot and the committed winter snapshot
+provide verified metadata for their respective sensors. Use consistent sensor IDs,
+units, dates, and verified metadata across collection and loading. The winter station set and period are explicit above; scientific acceptance
+of the quality policy remains a team decision.
+
+
+## Local outputs and version control
+
+Keep credentials, environments, caches and generated working files local:
+
+| Path | Purpose |
+| --- | --- |
+| `.env` | Personal API key; commit only the placeholder `.env.example` |
+| `data/raw/` | Live downloads and debugging responses |
+| `data/workflow/`, `data/repro_check/` | End-to-end runs and reproduction workspaces |
+| `data/airflow_runs/` | One folder per Airflow DAG run |
+| `data/database/`, `*.sqlite`, `*.sqlite3` and their sidecars | Rebuildable databases |
+| `data/cleaning/`, `data/analysis/` | Generated cleaning and analysis runs |
+| `logs/` | Runtime logs |
+| `.venv/`, `__pycache__/`, `*.pyc` | Local environment and Python caches |
+
+These paths are ignored by Git. Keep at least one successful workflow run for
+local demonstration; ignoring an output does not require deleting it. Review
+`git status` before committing and do not force-add ignored credentials or outputs.
+
+The committed `data/samples/` snapshots are intentional source evidence used by
+offline replay and tests. The curated `docs/results/` snapshot is an intentional
+reviewable project result. Keep these tracked; ordinary reruns should write to
+ignored working directories instead of replacing the published evidence/results.
+
+
+### Published figures and reading entry points
+
+Start with [analysis insights](analysis_insights.md) for the maintained research
+interpretation. `findings.md` beside a generated report is an automatic summary,
+retained for reproducibility rather than a second manually maintained narrative.
+The curated `docs/results/winter_75/` snapshot retains the five PNG figures from the
+reviewed run; current code also produces `station_map` and `daily_heatmap` and an
+updated figure style. SVGs are omitted from that published snapshot. Local analysis runs still export both PNG
+and SVG for high-quality reuse. Paired observations and source-row examples stay
+in the published CSVs for audit and traceability.
+
+## Automated checks
+
+The **Offline checks** GitHub Actions workflow builds the Docker image and runs
+all repository tests on pull requests targeting `develop` or `main`, and pushes
+to either branch. It can also be started manually from the Actions tab.
+The build downloads dependencies; the test container has networking disabled,
+an empty API key, and read-only sample/test mounts. No repository secrets are
+required. A failed build or test fails the check. Review its result before merging;
+requiring the check through branch protection is a separate repository setting.
+
+The **Airflow DAG check** workflow runs on the same events. It builds
+`Dockerfile.airflow`, confirms that `pm25_pipeline` imports with all eight tasks,
+runs the whole DAG on the saved snapshot with networking disabled, and fails
+unless every step succeeds with 450 analysis-ready rows.
+
+
+## Local Python development
+
+Use Python 3.12 or newer in an activated virtual environment. Docker already
+installs the package; a host checkout needs an editable install:
+
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```
+
+See [architecture](architecture.md) for package responsibilities and
+[data dictionary](data_dictionary.md) for keys, units, quality states and CSV contracts.
