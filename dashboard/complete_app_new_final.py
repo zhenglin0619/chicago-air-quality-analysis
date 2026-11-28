@@ -1195,7 +1195,7 @@ def render_hourly():
                 view="Date × hour" if mode.startswith("Date") else "Weekday × hour"
                 fig=hourly_pivot_heatmap(valid,single,view)
         st.plotly_chart(style(fig) if mode not in ("Calendar heatmap","Date × hour heatmap","Weekday × hour heatmap") else fig,
-            width="stretch")
+            width="stretch",key="hourly_gallery_plot")
         st.caption("Hourly values are means over their source time intervals. Displayed gaps mean missing or filtered observations.")
 
     with p_day:
@@ -1220,10 +1220,10 @@ def render_hourly():
         a,b=st.columns([1,1])
         with a: station_one=st.selectbox("Station",stations,key="heat_station")
         with b: heat_mode=st.radio("Heatmap view",["Date × hour","Weekday × hour"],horizontal=True)
-        st.plotly_chart(hourly_pivot_heatmap(valid,station_one,heat_mode),width="stretch")
+        st.plotly_chart(hourly_pivot_heatmap(valid,station_one,heat_mode),width="stretch",key="hourly_detail_heatmap")
         month_choices=sorted(valid[valid.location_name==station_one].month.unique())
         cal_month=st.selectbox("Month for calendar",month_choices,key="month_calendar")
-        st.plotly_chart(monthly_calendar(valid,station_one,cal_month),width="stretch")
+        st.plotly_chart(monthly_calendar(valid,station_one,cal_month),width="stretch",key="hourly_detail_calendar")
         st.caption("Blank calendar squares are missing/no-data periods, not zero PM2.5. "
                    "Each cell's daily mean is derived from available hourly records only.")
 
