@@ -103,7 +103,7 @@ and 75% quality policy. See [Airflow run instructions](running.md#run-the-whole-
 | Manual pipeline | `Dockerfile` installs Python dependencies and the package | Explicit source/data paths; results persist through the mounted `data/` directory |
 | Airflow DAG | `Dockerfile.airflow` and `docker-compose.yml` | Same scripts, one workspace per run, task timings and pipeline summary |
 | Streamlit | Host Python with `requirements-dashboard.txt` and the installed package | `dashboard/app.py` is the single entry; defaults to committed daily results, with configurable hourly CSV/SQLite inputs |
-| Local development | Python 3.12 or newer, editable package install | Same package imports as tests; no `sys.path` changes required |
+| Local development | Python 3.12 (recommended) or 3.13, editable package install | Same package imports as tests; no `sys.path` changes required |
 
 SQL queries resolve as installed package resources. Input and output paths stay
 explicit or relative to the working directory. Run all documented commands from
