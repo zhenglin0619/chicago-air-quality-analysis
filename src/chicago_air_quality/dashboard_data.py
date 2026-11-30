@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 STATION_ORDER = ['CHI_COM', 'ALSIP', 'CHI_SP', 'Cicero Liberty', 'SCHILPRK']
-DEFAULT_RESULTS = Path('docs/results/winter_75')
+DEFAULT_RESULTS = Path('docs/results/winter_75_final')
 DEFAULT_STATIONS = Path('data/samples/2025-12-01_2026-02-28/selected_stations.csv')
 
 

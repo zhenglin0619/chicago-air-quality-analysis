@@ -1,0 +1,143 @@
+{
+  "status": "passed",
+  "run_id": "a118477d77a28f00e719c91db1975a0e4e847a15ecf45f0822b22853f408b97c",
+  "min_coverage_threshold": 75,
+  "comparison_checks": {
+    "paired_daily_rows_matched": 900,
+    "correlation_pairs_matched": 10,
+    "correlation_coefficients_matched": 30,
+    "event_rows_matched": 10,
+    "selected_dates": {
+      "highest_five_station_mean": "2026-02-15",
+      "largest_between_station_range": "2026-02-15"
+    }
+  },
+  "raw_records_rechecked": 450,
+  "daily_rows_matched": 450,
+  "summary_groups_matched": 20,
+  "aligned_dates_matched": 90,
+  "missing_or_duplicate_keys": 0,
+  "minimum_reported_coverage_pct": 92.0,
+  "partial_days": 22,
+  "partial_observation_counts": {
+    "22/24": 1,
+    "23/24": 21
+  },
+  "units": [
+    "\u00b5g/m\u00b3"
+  ],
+  "method": "Recheck saved API evidence and cleaning decisions; independently aggregate source CSV using Decimal and statistics; compare every SQL export row and group.",
+  "numeric_relative_tolerance": 1e-11,
+  "numeric_absolute_tolerance": 1e-10,
+  "plot_checks": [
+    {
+      "chart": "daily_timeseries",
+      "station": "CHI_COM",
+      "dates_and_values_matched": 90,
+      "days_above_who_24h_guideline": 17
+    },
+    {
+      "chart": "daily_timeseries",
+      "station": "ALSIP",
+      "dates_and_values_matched": 90,
+      "days_above_who_24h_guideline": 7
+    },
+    {
+      "chart": "daily_timeseries",
+      "station": "CHI_SP",
+      "dates_and_values_matched": 90,
+      "days_above_who_24h_guideline": 18
+    },
+    {
+      "chart": "daily_timeseries",
+      "station": "Cicero Liberty",
+      "dates_and_values_matched": 90,
+      "days_above_who_24h_guideline": 14
+    },
+    {
+      "chart": "daily_timeseries",
+      "station": "SCHILPRK",
+      "dates_and_values_matched": 90,
+      "days_above_who_24h_guideline": 21
+    },
+    {
+      "chart": "daily_heatmap",
+      "cells_matched": 450
+    },
+    {
+      "chart": "station_distribution",
+      "station": "CHI_COM",
+      "points": 90,
+      "median_matched_to_sql": 8.54
+    },
+    {
+      "chart": "station_distribution",
+      "station": "ALSIP",
+      "points": 90,
+      "median_matched_to_sql": 6.449999999999999
+    },
+    {
+      "chart": "station_distribution",
+      "station": "CHI_SP",
+      "points": 90,
+      "median_matched_to_sql": 7.855
+    },
+    {
+      "chart": "station_distribution",
+      "station": "Cicero Liberty",
+      "points": 90,
+      "median_matched_to_sql": 6.78
+    },
+    {
+      "chart": "station_distribution",
+      "station": "SCHILPRK",
+      "points": 90,
+      "median_matched_to_sql": 9.59
+    },
+    {
+      "chart": "monthly_means",
+      "station": "CHI_COM",
+      "points_matched": 3
+    },
+    {
+      "chart": "monthly_means",
+      "station": "ALSIP",
+      "points_matched": 3
+    },
+    {
+      "chart": "monthly_means",
+      "station": "CHI_SP",
+      "points_matched": 3
+    },
+    {
+      "chart": "monthly_means",
+      "station": "Cicero Liberty",
+      "points_matched": 3
+    },
+    {
+      "chart": "monthly_means",
+      "station": "SCHILPRK",
+      "points_matched": 3
+    },
+    {
+      "chart": "station_map",
+      "stations_matched": 5
+    },
+    {
+      "chart": "station_correlations",
+      "metric": "pearson_levels",
+      "paired_values_matched": 10
+    },
+    {
+      "chart": "station_correlations",
+      "metric": "pearson_changes",
+      "paired_values_matched": 10
+    },
+    {
+      "chart": "selected_dates",
+      "criterion": "highest_five_station_mean",
+      "values_and_baselines_matched": 5
+    }
+  ],
+  "database_and_snapshot_unchanged": true
+}

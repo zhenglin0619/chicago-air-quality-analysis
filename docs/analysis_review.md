@@ -1,5 +1,10 @@
 # Exploratory analysis review and reproduction record
 
+This document records the historical five-figure run. The current seven-figure
+report is in [winter_75_final](results/winter_75_final/), with a separate
+[publication comparison](results/winter_75_final/publication_comparison.json).
+Historical Docker runs, test counts and figure hashes below remain historical evidence.
+
 ## Assessment
 
 For the findings and figures, start with [winter insights](analysis_insights.md).
@@ -109,8 +114,9 @@ count and Docker results above describe the original pre-publication run, not a
 fresh test of every subsequent revision. Run the current suite to verify a new
 checkout.
 
-The published findings and result snapshot are available in
-[analysis_insights.md](analysis_insights.md) and [results/winter_75](results/winter_75/).
+The maintained findings and current result snapshot are available in
+[analysis_insights.md](analysis_insights.md) and [results/winter_75_final](results/winter_75_final/).
+The historical snapshot remains in [results/winter_75](results/winter_75/).
 The JSON reproduction record retains original environment details and hashes;
 local paths and publication notes in that record are historical context, not
 current setup instructions.
