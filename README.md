@@ -62,7 +62,7 @@ layers, and the eight-task DAG.
 | If you want to… | Start here |
 | --- | --- |
 | Understand the findings without running code | [Analysis insights and figures](docs/analysis_insights.md) |
-| Inspect the saved report, CSVs and verification evidence | [Published results](docs/results/winter_75/) |
+| Inspect the current report, CSVs and verification evidence | [Seven-figure result snapshot](docs/results/winter_75_final/) |
 | Explore stations, dates and coverage interactively | [Streamlit dashboard setup](docs/running.md#explore-the-results-in-the-interactive-dashboard) |
 | Reproduce the analysis without an API key | [Manual Docker pipeline](docs/running.md#manual-docker-pipeline) |
 | Run the pipeline with task dependencies and timings | [Airflow setup](docs/running.md#run-the-whole-pipeline-with-airflow) |
@@ -95,7 +95,7 @@ chicago-air-quality-analysis/
 ├── dashboard/                # Streamlit app
 ├── data/samples/             # Committed API snapshots for replay and tests
 ├── docs/                     # Methods, architecture and run instructions
-│   └── results/winter_75/    # Curated report, figures, CSVs and evidence
+│   └── results/             # Current seven-figure snapshot and historical evidence
 ├── tests/                    # Offline regression tests and fixtures
 ├── Dockerfile                # Pipeline environment
 ├── Dockerfile.airflow        # Airflow environment
@@ -117,10 +117,15 @@ evidence. See [local outputs and version control](docs/running.md#local-outputs-
 | Automated checks | Docker offline tests and Airflow DAG snapshot checks configured in GitHub Actions |
 | Final presentation | Still to be completed |
 
-**Saved results versus current runs:** `docs/results/winter_75/` retains the
-reviewed five-PNG snapshot and its historical verification records. Current code
-also generates a station map and daily heatmap, with updated figure styling, and
-exports PNG and SVG locally. The saved snapshot has not been regenerated.
+**Current results:** [the seven-figure snapshot](docs/results/winter_75_final/)
+contains the report, all seven PNG and SVG figures, CSVs and verification evidence.
+It was regenerated from saved real API responses in a fresh database; all eight
+CSV exports match the historical scientific values within the stated numerical
+tolerance. Import batch references differ, and 11 correlation values have only
+floating-point representation differences. See its
+[publication comparison](docs/results/winter_75_final/publication_comparison.json).
+The original `docs/results/winter_75/` five-PNG snapshot and historical reproduction
+records are preserved. The Daily dashboard defaults to the current snapshot.
 [Analysis insights](docs/analysis_insights.md) is the maintained interpretation;
 `findings.md` beside a generated report is its automatic summary.
 

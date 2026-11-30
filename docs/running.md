@@ -150,7 +150,7 @@ columns if Excel shows `####`; do not edit the source snapshot to fix display is
 
 The single Streamlit entry point, `dashboard/app.py`, has a **Daily / Hourly**
 selector. Daily reads verified CSV exports and works straight after cloning with
-the committed `docs/results/winter_75/` snapshot. Hourly reads an optional local
+the committed `docs/results/winter_75_final/` snapshot. Hourly reads an optional local
 CSV or SQLite table prepared by [the hourly pipeline](hourly_pipeline.md).
 The UI never downloads data or writes to the database. Use Python **3.12
 (recommended) or 3.13**, plus the Streamlit and Plotly dashboard dependencies.
@@ -332,11 +332,12 @@ ignored working directories instead of replacing the published evidence/results.
 Start with [analysis insights](analysis_insights.md) for the maintained research
 interpretation. `findings.md` beside a generated report is an automatic summary,
 retained for reproducibility rather than a second manually maintained narrative.
-The curated `docs/results/winter_75/` snapshot retains the five PNG figures from the
-reviewed run; current code also produces `station_map` and `daily_heatmap` and an
-updated figure style. SVGs are omitted from that published snapshot. Local analysis runs still export both PNG
-and SVG for high-quality reuse. Paired observations and source-row examples stay
-in the published CSVs for audit and traceability.
+The current `docs/results/winter_75_final/` snapshot contains all seven figures in
+PNG and SVG, the report, CSVs and verification evidence. Its publication
+comparison records a fresh source replay and numerical agreement with the
+historical snapshot. The original five-PNG `docs/results/winter_75/` directory
+and older reproduction records are preserved. Ordinary reruns use new ignored
+working directories; they do not overwrite either published snapshot.
 
 ## Automated checks
 
