@@ -1,162 +1,153 @@
 # Chicago Air Quality Analysis
 
-Exploring spatial and temporal patterns of PM2.5 across Chicago monitoring stations using OpenAQ API, Python, and SQL.
+A reproducible university final project exploring how daily PM2.5 concentrations
+differ across five Chicago-area monitors and how they change together over time.
+The project connects OpenAQ data collection, a relational database, SQL analysis,
+Python visualizations, and Airflow orchestration.
 
-## Run the station discovery script
+**Start here:** [Findings](docs/analysis_insights.md) ·
+[Architecture](docs/architecture.md) ·
+[Run the project](docs/running.md) ·
+[All documentation](docs/README.md)
 
-The current runnable step finds Chicago-area PM2.5 sensors using the OpenAQ API and saves a candidate-station CSV. Data collection, database loading, and analysis described below are planned work.
+## Research questions
 
-### 1. Install the prerequisites
+- How do concentration levels and distributions differ between monitors?
+- How do monthly means differ within this winter period?
+- Do monitors rise and fall together, in both daily levels and day-to-day changes?
+- Which dates have the highest five-monitor mean or largest between-monitor gap,
+  and how do those observations compare with each monitor's typical level?
 
-- [Git](https://git-scm.com/downloads) and [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- Your own OpenAQ API key from [OpenAQ](https://explore.openaq.org/register)
+## Study at a glance
 
-Docker installs the Python environment and dependencies for you; you do not need to install Python separately. On Windows, use Git Bash for the commands below. On macOS or Linux, use your terminal.
+| Item | Scope |
+| --- | --- |
+| Pollutant | Daily PM2.5 concentration in **µg/m³**, not AQI |
+| Monitors | CHI_COM, ALSIP, CHI_SP, Cicero Liberty, SCHILPRK |
+| Period | December 1, 2025–February 28, 2026, inclusive local dates in `America/Chicago` |
+| Saved sample | Five monitors × 90 dates = **450 daily observations** |
+| Quality policy | **75% minimum coverage plus all other source, flag, unit, concentration and time checks** |
+| Actual saved coverage | Minimum reported coverage **92%**; 22 retained station-days have partial coverage |
+| Data source | AirNow observations accessed through OpenAQ; original responses and metadata retained |
 
-### 2. Download the project
+Station discovery and the earlier seven-day pilot remain available as supporting
+workflows. The main analysis uses the fixed five-monitor winter scope above.
+
+## How the project fits together
+
+```mermaid
+flowchart TD
+    API["OpenAQ API"] --> Collect["Collect and preserve source evidence"]
+    Snapshot["Saved real API snapshot"] --> Collect
+    Collect --> Raw["Measurement CSVs + station metadata"]
+    Raw --> Database["SQLite: original observations + provenance"]
+    Database --> Quality["Quality decisions + independent verification"]
+    Quality --> Analysis["SQL summaries + Python analysis"]
+    Analysis --> Results["Verified result CSVs"]
+    Results --> Report["HTML report + figures"]
+    Results --> Dashboard["Streamlit dashboard"]
+    Airflow["Airflow DAG: task order + timings"] -.-> Collect
+    Airflow -.-> Quality
+    Airflow -.-> Analysis
+```
+
+**Data flow:** collect → load → clean and verify → analyze and verify → view.
+Airflow runs the existing daily commands. The dashboard reads daily result CSVs
+and optional hourly CSVs or SQLite tables through one Daily/Hourly selector.
+See [architecture](docs/architecture.md) for module responsibilities, the database
+layers, and the eight-task DAG.
+
+## Choose where to start
+
+| If you want to… | Start here |
+| --- | --- |
+| Understand the findings without running code | [Analysis insights and figures](docs/analysis_insights.md) |
+| Inspect the current report, CSVs and verification evidence | [Seven-figure result snapshot](docs/results/winter_75_final/) |
+| Explore stations, dates and coverage interactively | [Streamlit dashboard setup](docs/running.md#explore-the-results-in-the-interactive-dashboard) |
+| Reproduce the analysis without an API key | [Manual Docker pipeline](docs/running.md#manual-docker-pipeline) |
+| Run the pipeline with task dependencies and timings | [Airflow setup](docs/running.md#run-the-whole-pipeline-with-airflow) |
+| Understand the code or contribute | [Architecture](docs/architecture.md) and [data dictionary](docs/data_dictionary.md) |
+| Check the implementation | [Tests and CI](docs/running.md#testing-and-reproducibility) |
+
+Use **`develop`** for the current implementation; `main` may not include the
+latest project work.
 
 ```bash
-git clone git@github.com:zhenglin0619/chicago-air-quality-analysis.git
+git clone --branch develop https://github.com/zhenglin0619/chicago-air-quality-analysis.git
 cd chicago-air-quality-analysis
 ```
 
-### 3. Configure your API key
+The default Docker workflow replays committed real API responses without a key.
+Docker image builds download dependencies. Live collection is an optional
+alternative requiring your own OpenAQ API key. Follow the
+[run and reproduction guide](docs/running.md) for the supported commands.
 
-```bash
-cp .env.example .env
+## Repository layout
+
+```text
+chicago-air-quality-analysis/
+├── src/chicago_air_quality/   # Reusable collection, database, quality and analysis code
+│   ├── collection/           # Station discovery and measurement collection
+│   ├── verification/         # Independent source-based checks
+│   └── sql/basic_analysis/   # Installed SQL query resources
+├── scripts/                  # Command-line entry points into the package
+├── dags/                     # Airflow pipeline orchestration
+├── dashboard/                # Streamlit app
+├── data/samples/             # Committed API snapshots for replay and tests
+├── docs/                     # Methods, architecture and run instructions
+│   └── results/             # Current seven-figure snapshot and historical evidence
+├── tests/                    # Offline regression tests and fixtures
+├── Dockerfile                # Pipeline environment
+├── Dockerfile.airflow        # Airflow environment
+└── docker-compose.yml        # Local Airflow service
 ```
 
-Open `.env` in a text editor and replace `your_key_here` with your own key:
+Generated databases, logs and working outputs stay in ignored local directories.
+The committed source snapshots and curated results are intentional project
+evidence. See [local outputs and version control](docs/running.md#local-outputs-and-version-control).
 
-```dotenv
-OPENAQ_API_KEY=your_key_here
-```
+## Implementation status
 
-Save the file. Each teammate should use their own key. `.env` is ignored by Git; do not commit it or share your key.
+| Component | Current state |
+| --- | --- |
+| Collection and data preparation | Saved winter snapshot, offline replay, optional live fetch, SQLite loading, quality decisions and independent checks implemented |
+| Exploratory analysis | Station/monthly summaries, correlations, selected-date comparisons and seven generated figures implemented |
+| Orchestration | Eight-task Airflow DAG implemented |
+| Interactive exploration | Integrated Daily/Hourly Streamlit dashboard; daily exports work immediately, hourly CSV/SQLite inputs are prepared separately |
+| Automated checks | Docker offline tests and Airflow DAG snapshot checks configured in GitHub Actions |
+| Final presentation | Still to be completed |
 
-### 4. Build the Docker image
+**Current results:** [the seven-figure snapshot](docs/results/winter_75_final/)
+contains the report, all seven PNG and SVG figures, CSVs and verification evidence.
+It was regenerated from saved real API responses in a fresh database; all eight
+CSV exports match the historical scientific values within the stated numerical
+tolerance. Import batch references differ, and 11 correlation values have only
+floating-point representation differences. See its
+[publication comparison](docs/results/winter_75_final/publication_comparison.json).
+The original `docs/results/winter_75/` five-PNG snapshot and historical reproduction
+records are preserved. The Daily dashboard defaults to the current snapshot.
+[Analysis insights](docs/analysis_insights.md) is the maintained interpretation;
+`findings.md` beside a generated report is its automatic summary.
 
-Run this from the project directory containing `Dockerfile`:
+## Interpretation and limits
 
-```bash
-docker build -t chicago-air-quality .
-```
+Five monitors and one winter do not represent every Chicago neighborhood or a
+full year. There are **90 aligned dates**, not 450 independent temporal samples.
+Correlations do not identify pollution sources or causes; serial dependence is
+not modeled and no inferential p-values are reported. Selected extreme dates
+are not representative days, and concentrations are not AQI values.
 
-The first build can take a few minutes while Docker downloads Python and installs dependencies.
+The 100% coverage policy remains a separate preparation comparison; its effect
+on the analysis findings has not been assessed. See
+[analysis methods](docs/basic_analysis.md) and the
+[review and reproduction record](docs/analysis_review.md).
 
-### 5. Run the script
+## Methods and source evidence
 
-```bash
-docker run --rm --env-file .env -v "$(pwd)/data:/app/data" -v "$(pwd)/logs:/app/logs" chicago-air-quality
-```
+Use the [documentation index](docs/README.md) to find collection, cleaning,
+database and analysis details. The earlier
+[seven-day pilot](docs/data_cleaning.md) is a separate historical example.
 
-The script prints progress such as `Page 1: fetched ... locations` and exits when finished. The `-v` options save results to your computer, so they remain after `--rm` removes the finished container.
-
-### 6. Check the results
-
-| Output | Contents |
-|---|---|
-| `data/candidate_stations.csv` | One row per matching PM2.5 sensor, with station information, coordinates, units, and available date bounds |
-| `data/raw/stations_<timestamp>_page_<page>.json` | Original API responses for each page |
-| `logs/stations.log` | Appended progress log |
-
-Each run overwrites `candidate_stations.csv`, creates timestamped raw response files, and appends to the log. Results can change as the source data changes. The CSV contains sensor metadata, not daily PM2.5 measurements.
-
-### Optional: change the search area
-
-The default bounding box is `-87.95,41.64,-87.50,42.03`. Coordinates are ordered west, south, east, north. To use another area, supply the script command after the image name:
-
-```bash
-docker run --rm \
-  --env-file .env \
-  -e PYTHONUNBUFFERED=1 \
-  -v "$(pwd)/data:/app/data" \
-  -v "$(pwd)/logs:/app/logs" \
-  chicago-air-quality \
-  python scripts/discover_stations.py --bbox="-87.95,41.64,-87.50,42.03"
-```
-
-### Troubleshooting
-
-- **Cannot connect to the Docker daemon:** Start Docker Desktop and wait until it is ready, then retry.
-- **`.env` not found:** Run commands from the project directory and complete step 3.
-- **API authentication error or `KeyError: 'results'`:** Check your API key and the latest file in `data/raw/`. The script currently expects a successful API response; an API error can cause this traceback.
-- **No CSV after an error:** Resolve the error and rerun. The CSV is written only after all pages have been processed.
-- **Results disappear after the run:** Include both `-v` options shown above so output is saved outside the container.
-
-## Project Overview
-
-Air quality can vary across locations and over time within the same city. This project investigates whether PM2.5 concentrations at selected Chicago monitoring stations rise and fall together, and identifies periods when individual stations show different patterns.
-
-This project is being developed as a university final project focused on API data collection, relational databases, and exploratory data analysis.
-
-## Research Questions
-
-- How do daily PM2.5 concentrations vary across selected monitoring stations?
-- How strongly are changes in PM2.5 correlated between stations?
-- Which dates show widespread increases versus station-specific spikes?
-- How do missing observations affect comparisons?
-
-## Data Source and Scope
-
-Data will be collected through the [OpenAQ API](https://docs.openaq.org/).
-
-Planned scope:
-
-- **Location:** Chicago, Illinois
-- **Pollutant:** PM2.5
-- **Stations:** Approximately 3–5 stations with comparable measurements
-- **Period:** A shared three-month period, selected after checking data availability
-- **Frequency:** Daily averages
-
-## Planned Workflow
-
-1. Identify monitoring locations and their PM2.5 sensors.
-2. Check overlapping dates, measurement units, and data completeness.
-3. Retrieve and save API responses.
-4. Clean and organize the data using Python.
-5. Store the data in a relational database.
-6. Use SQL to join tables, summarize measurements, and align station records by date.
-7. Analyze patterns and create visualizations in Python.
-
-## Database Design
-
-The initial database will contain three main tables:
-
-| Table | Description |
-|---|---|
-| `locations` | Monitoring locations and geographic information |
-| `sensors` | Sensor identifiers, pollutants, units, and location relationships |
-| `daily_measurements` | Daily PM2.5 values and available coverage information |
-
-## Planned Visualizations
-
-- Map of selected monitoring stations
-- Time-series chart of daily PM2.5 concentrations
-- Heatmap of concentrations by station and date
-- Box plots comparing station distributions
-- Correlation matrix across stations
-- Detailed comparison of selected pollution events
-
-## Tools
-
-- **Python:** API requests, data cleaning, analysis, and visualization
-- **SQL:** Data storage, joins, aggregation, and time-based comparisons
-- **Git and GitHub:** Version control and team collaboration
-
-Specific libraries and the database system will be documented as implementation progresses.
-
-## Interpretation and Limitations
-
-- Selected stations do not represent every neighborhood in Chicago.
-- Comparisons will use consistent pollutants, units, dates, and aggregation periods.
-- Missing or incomplete measurements will be assessed before analysis.
-- Daily averages may hide short-lived pollution peaks.
-- Correlated changes do not establish a shared pollution source or a causal relationship.
-- PM2.5 concentrations will not be treated as interchangeable with Air Quality Index (AQI) values.
-
-## Data Attribution and License
-
-Data are accessed through OpenAQ. Original providers and applicable attribution requirements will be documented once the stations are selected.
-
-Any repository code license applies only to original project code. Third-party data remain subject to their respective terms and licenses.
+Data attribution, provider metadata and licensing are retained in the
+[saved source snapshot](data/samples/2025-12-01_2026-02-28/README.md).
+A repository code license does not replace third-party data terms.

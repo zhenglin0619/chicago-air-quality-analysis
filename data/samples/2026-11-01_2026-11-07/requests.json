@@ -1,0 +1,80 @@
+{
+  "location_424": {
+    "url": "https://api.openaq.org/v3/locations/424",
+    "params": {},
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:28.888685+00:00",
+    "sha256": "7d95b27a563713ddb8ea53831fb6d8786a380b4d1d264e9df790b32c6c929ff5"
+  },
+  "sensor_2933": {
+    "url": "https://api.openaq.org/v3/sensors/2933",
+    "params": {},
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:30.539586+00:00",
+    "sha256": "ef01bd98a5ae86f8b350bad3e795e31caf112bdacc4ffed783330e73e665829a"
+  },
+  "days_2933_page_1": {
+    "url": "https://api.openaq.org/v3/sensors/2933/days",
+    "params": {
+      "date_from": "2026-11-01",
+      "date_to": "2026-11-07",
+      "limit": 100,
+      "page": 1
+    },
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:32.515068+00:00",
+    "sha256": "f0d7063e4168f54500015e24c3b79f468b700668ce5fc5dd236201f53037ca28"
+  },
+  "location_1657": {
+    "url": "https://api.openaq.org/v3/locations/1657",
+    "params": {},
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:34.536603+00:00",
+    "sha256": "a90d450774a82a627aa99970cbcdef4521c3bc6a32dba2e149c5be474ae21542"
+  },
+  "sensor_2934": {
+    "url": "https://api.openaq.org/v3/sensors/2934",
+    "params": {},
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:36.548493+00:00",
+    "sha256": "58683e4f6b591bf5b4b73452bca863a4b7cc3c6368aef037479a4539bc898d98"
+  },
+  "days_2934_page_1": {
+    "url": "https://api.openaq.org/v3/sensors/2934/days",
+    "params": {
+      "date_from": "2026-11-01",
+      "date_to": "2026-11-07",
+      "limit": 100,
+      "page": 1
+    },
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:38.518416+00:00",
+    "sha256": "45a09b803f8f550743dd4727c05b1d2f10673efb63512bdb4bcb6e93041557d5"
+  },
+  "location_3368525": {
+    "url": "https://api.openaq.org/v3/locations/3368525",
+    "params": {},
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:40.522873+00:00",
+    "sha256": "dddb68a27ea27aba5b3cc062fe5f8c59a4ba9243b220a214afec960157b437e2"
+  },
+  "sensor_12023512": {
+    "url": "https://api.openaq.org/v3/sensors/12023512",
+    "params": {},
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:42.520311+00:00",
+    "sha256": "1c9112e5eb7d0590a4431d04a641bcc868bc35c25e86d5139b4cc7115e439319"
+  },
+  "days_12023512_page_1": {
+    "url": "https://api.openaq.org/v3/sensors/12023512/days",
+    "params": {
+      "date_from": "2026-11-01",
+      "date_to": "2026-11-07",
+      "limit": 100,
+      "page": 1
+    },
+    "status": 200,
+    "retrieved_at_utc": "2026-11-13T23:50:44.544370+00:00",
+    "sha256": "2c9cbca067f3e8528287b922fdbcc8b2e52d22e613a558d6da89191e79ec58c6"
+  }
+}
