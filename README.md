@@ -69,11 +69,11 @@ layers, and the eight-task DAG.
 | Understand the code or contribute | [Architecture](docs/architecture.md) and [data dictionary](docs/data_dictionary.md) |
 | Check the implementation | [Tests and CI](docs/running.md#testing-and-reproducibility) |
 
-Use **`develop`** for the current implementation; `main` may not include the
-latest project work.
+Use **`main`** for the published implementation and the workflow below.
+The **`develop`** branch is used to integrate ongoing project changes.
 
 ```bash
-git clone --branch develop https://github.com/zhenglin0619/chicago-air-quality-analysis.git
+git clone --branch main https://github.com/zhenglin0619/chicago-air-quality-analysis.git
 cd chicago-air-quality-analysis
 ```
 
