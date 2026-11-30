@@ -17,11 +17,11 @@ Choose an entry point:
 
 ## Get the project
 
-The preparation and analysis are merged into `develop`. Use that branch for the
-workflow below; `main` may not yet include the latest project work.
+The published workflow is available on `main`. Use that branch for the commands
+below; `develop` is used to integrate ongoing project changes.
 
 ```bash
-git clone --branch develop https://github.com/zhenglin0619/chicago-air-quality-analysis.git
+git clone --branch main https://github.com/zhenglin0619/chicago-air-quality-analysis.git
 cd chicago-air-quality-analysis
 ```
 
