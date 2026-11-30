@@ -14,7 +14,8 @@ follow the methods or execution path you need.
 | [Analysis insights](analysis_insights.md) | Maintained interpretation with figures, evidence and limitations |
 | [Architecture](architecture.md) | Package responsibilities, data flow, SQLite layers and Airflow tasks |
 | [Run and reproduce](running.md) | Docker pipeline, Streamlit, Airflow, local development and checks |
-| [Published results](results/winter_75/) | Saved HTML report, five PNGs, CSVs, verification and provenance |
+| [Current results](results/winter_75_final/) | HTML report, seven PNGs and SVGs, CSVs, verification and publication comparison |
+| [Historical results](results/winter_75/) | Original five-PNG snapshot and historical verification evidence |
 
 GitHub displays HTML source. To view the saved `report.html` as a page,
 download the result directory and open it locally with its adjacent images.
@@ -31,10 +32,10 @@ download the result directory and open it locally with its adjacent images.
 | [Analysis review](analysis_review.md) | Historical accuracy, layout and clean-environment checks |
 | [Reproduction record](analysis_reproduction.json) | Machine-readable evidence for the reviewed five-figure run |
 
-The published result snapshot and reproduction records describe the reviewed
-run. Current code generates seven figures; it also includes the station map
-and daily heatmap. See the [project status](../README.md#implementation-status)
-before comparing saved artifacts with a new run.
+The current result snapshot was rebuilt with seven figures, including the station
+map and daily heatmap. Its publication comparison checks all eight CSV exports
+against the historical snapshot. The earlier reproduction records retain the
+original five-figure run and Docker checks; they do not describe the new run.
 
 ## Supporting and earlier workflows
 

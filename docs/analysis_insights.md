@@ -12,6 +12,8 @@ and fall together?
 the existing independent source, flag, concentration, unit and time checks.
 The minimum actual reported coverage is 92%. All values are in **µg/m³**.
 
+![Monitor locations and winter means](results/winter_75_final/station_map.png)
+
 ## 1. Levels differ, even though the monitors share much of their timing
 
 | Monitor | Days | Mean | Median | Maximum |
@@ -28,9 +30,9 @@ mean is above its median, consistent with the upper tails in the distributions.
 These are descriptive sample differences, not a representative ranking of all
 Chicago neighborhoods or a formal significance test.
 
-![Daily distributions, all observations retained](results/winter_75/station_distribution.png)
+![Daily distributions, all observations retained](results/winter_75_final/station_distribution.png)
 
-Source: [station statistics](results/winter_75/station_summary.csv).
+Source: [station statistics](results/winter_75_final/station_summary.csv).
 
 ## 2. January has lower monthly means at all five monitors
 
@@ -46,9 +48,9 @@ The lower January means are shared across all five monitors. This is a pattern
 within these three months, **not evidence of a recurring seasonal cycle**. The
 overall mean uses the daily observations, accounting for unequal month lengths.
 
-![Monthly means and sample sizes](results/winter_75/monthly_means.png)
+![Monthly means and sample sizes](results/winter_75_final/monthly_means.png)
 
-Source: [monthly statistics](results/winter_75/monthly_summary.csv).
+Source: [monthly statistics](results/winter_75_final/monthly_summary.csv).
 
 ## 3. Daily levels and day-to-day changes are strongly positively associated
 
@@ -68,12 +70,14 @@ This does **not** mean the monitors have equal concentrations, identify a common
 pollution source, or establish causation. Adjacent days may be dependent; no
 inferential p-values or independence claims are made.
 
-![Aligned daily concentrations](results/winter_75/daily_timeseries.png)
+![All accepted station-days](results/winter_75_final/daily_heatmap.png)
 
-![Level and consecutive-day change correlations](results/winter_75/station_correlations.png)
+![Aligned daily concentrations](results/winter_75_final/daily_timeseries.png)
 
-Source: [all pairwise coefficients and counts](results/winter_75/correlations.csv),
-[paired daily values](results/winter_75/paired_daily.csv).
+![Level and consecutive-day change correlations](results/winter_75_final/station_correlations.png)
+
+Source: [all pairwise coefficients and counts](results/winter_75_final/correlations.csv),
+[paired daily values](results/winter_75_final/paired_daily.csv).
 
 ## 4. February 15 is selected by both extreme-date rules
 
@@ -97,9 +101,9 @@ largest between-monitor gap therefore coincides with a shared elevated day; it
 does not establish an isolated local-source event. The selected day is an extreme
 within this sample, not a representative day. Its causes remain unexamined.
 
-![The single date selected by both rules](results/winter_75/selected_dates.png)
+![The single date selected by both rules](results/winter_75_final/selected_dates.png)
 
-Source: [rule selection, coverage, baselines and source lineage](results/winter_75/event_comparison.csv).
+Source: [rule selection, coverage, baselines and source lineage](results/winter_75_final/event_comparison.csv).
 The CSV preserves both rule labels, so its ten rows represent five distinct
 station/date observations.
 
@@ -107,10 +111,15 @@ station/date observations.
 
 The checks independently match all 450 source observations, 20 overall/monthly
 groups, 90 aligned dates, 900 paired rows, 30 coefficients and ten rule/station
-baseline comparisons. All 47 offline tests passed; six focused analysis tests
-were also rerun after a presentation-only update. A fresh source export, rebuilt
-Docker image and empty database reproduced the numerical results and all five PNGs.
-The run replays real saved API responses without a key; it is not a new live fetch.
+baseline comparisons. The current seven-figure snapshot was regenerated from
+saved real API responses in a new database with the pinned Python 3.12 dependencies,
+then checked in a separate verification process. All eight CSV exports agree with
+the historical scientific values within the stated tolerance; import batch
+references and floating-point representation differ. See the
+[publication comparison](results/winter_75_final/publication_comparison.json).
+This is an offline source replay, not a new live fetch or a fresh Docker/Airflow
+run. The earlier 47-test and Docker reproduction evidence remains in the
+[historical review](analysis_review.md).
 
 We retain 22 near-complete days (21 with 23/24 observations, one with 22/24).
 Acceptance does not mean all hours were observed or that instruments are error-free.
@@ -127,9 +136,9 @@ final project is complete.
 
 - [Step-by-step workflow](running.md): get data → load → clean → analyze → view.
 - [Analysis methods](basic_analysis.md) and [review/reproduction record](analysis_review.md).
-- [Saved English HTML report](results/winter_75/report.html): download the result
+- [Saved English HTML report](results/winter_75_final/report.html): download the result
   directory together and open `report.html` locally; GitHub displays HTML source.
-- [Verification](results/winter_75/verification.json) and [provenance](results/winter_75/provenance.json).
+- [Verification](results/winter_75_final/verification.json) and [provenance](results/winter_75_final/provenance.json).
 
 Data: AirNow observations accessed through OpenAQ. Original response metadata and
 licensing are retained in the [source snapshot](../data/samples/2025-12-01_2026-02-28/README.md).
