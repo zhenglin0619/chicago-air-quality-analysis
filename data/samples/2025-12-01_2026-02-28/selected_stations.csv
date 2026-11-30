@@ -1,0 +1,6 @@
+location_id,location_name,sensor_id,parameter,unit,latitude,longitude,timezone,provider,is_monitor,sensor_first_utc,sensor_last_utc
+424,CHI_COM,2933,pm25,µg/m³,41.7547,-87.7136,America/Chicago,AirNow,True,2016-03-06T20:00:00Z,2026-11-22T20:00:00Z
+1153,ALSIP,2070,pm25,µg/m³,41.6708,-87.7325,America/Chicago,AirNow,True,2016-03-06T20:00:00Z,2026-11-22T20:00:00Z
+1657,CHI_SP,2934,pm25,µg/m³,41.9136,-87.7239,America/Chicago,AirNow,True,2016-03-11T16:00:00Z,2026-11-22T20:00:00Z
+1856,Cicero Liberty,3277,pm25,µg/m³,41.864329,-87.748826,America/Chicago,AirNow,True,2016-03-06T20:00:00Z,2026-11-22T20:00:00Z
+2085,SCHILPRK,2087664,pm25,µg/m³,41.965,-87.8761,America/Chicago,AirNow,True,2022-11-15T15:00:00Z,2026-11-22T20:00:00Z

@@ -1,0 +1,72 @@
+name: Airflow DAG check
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: airflow-dag-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  airflow-dag:
+    name: DAG import check and snapshot smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AIRFLOW_RUN: >-
+        docker run --rm --network none
+        --env OPENAQ_API_KEY=
+        --env AIRFLOW__CORE__DAGS_FOLDER=/opt/airflow/project/dags
+        --env AIRFLOW__CORE__LOAD_EXAMPLES=False
+        --env PYTHONPATH=/opt/airflow/project/src
+        --volume ${{ github.workspace }}:/opt/airflow/project
+        chicago-air-quality-airflow:ci
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build Airflow image
+        run: docker build --file Dockerfile.airflow --tag chicago-air-quality-airflow:ci .
+
+      - name: Let the container user write pipeline outputs
+        run: chmod -R a+rwX data
+
+      - name: Check that the DAG imports without errors
+        run: |
+          $AIRFLOW_RUN python -c "
+          from airflow.dag_processing.dagbag import DagBag
+          bag = DagBag('/opt/airflow/project/dags')
+          assert not bag.import_errors, bag.import_errors
+          dag = bag.dags['pm25_pipeline']
+          assert len(dag.tasks) == 8, sorted(dag.task_ids)
+          print('pm25_pipeline imported with tasks:', sorted(dag.task_ids))
+          "
+
+      - name: Run the whole DAG on the saved snapshot
+        run: |
+          $AIRFLOW_RUN bash -c '
+            airflow db migrate > /dev/null &&
+            airflow dags test pm25_pipeline --conf "{\"source\": \"snapshot\"}"
+          '
+
+      - name: Check that all steps succeeded with 450 analysis-ready rows
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib
+          summaries = list(pathlib.Path("data/airflow_runs").glob("*/pipeline_summary.json"))
+          assert len(summaries) == 1, summaries
+          summary = json.loads(summaries[0].read_text())
+          print(json.dumps(summary, indent=2))
+          assert len(summary["steps"]) == 7, summary["steps"]
+          assert all(step["exit_code"] == 0 for step in summary["steps"])
+          assert summary["analysis_ready_rows"] == 450
+          EOF

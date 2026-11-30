@@ -1,0 +1,58 @@
+name: Offline checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    name: Docker build and offline tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build project image
+        run: docker build --tag chicago-air-quality:ci .
+
+      - name: Run all tests without network access
+        run: |
+          docker run --rm --network none \
+            --env OPENAQ_API_KEY= \
+            --volume "$GITHUB_WORKSPACE/data:/app/data:ro" \
+            --volume "$GITHUB_WORKSPACE/tests:/app/tests:ro" \
+            chicago-air-quality:ci \
+            python -m unittest discover -s tests -v
+
+      - name: Build dashboard test environment
+        run: |
+          docker build --file - --tag chicago-air-quality-dashboard:ci . <<'DOCKERFILE'
+          FROM chicago-air-quality:ci
+          COPY requirements-dashboard.txt /tmp/requirements-dashboard.txt
+          RUN python -m pip install --no-cache-dir -r /tmp/requirements-dashboard.txt
+          DOCKERFILE
+
+      - name: Test Daily and Hourly dashboard without network access
+        run: |
+          docker run --rm --network none \
+            --env OPENAQ_API_KEY= \
+            --env MPLCONFIGDIR=/tmp/matplotlib \
+            --volume "$GITHUB_WORKSPACE/data:/app/data:ro" \
+            --volume "$GITHUB_WORKSPACE/tests:/app/tests:ro" \
+            --volume "$GITHUB_WORKSPACE/dashboard:/app/dashboard:ro" \
+            --volume "$GITHUB_WORKSPACE/docs/results:/app/docs/results:ro" \
+            chicago-air-quality-dashboard:ci \
+            python -m unittest discover -s tests -p 'test_dashboard*.py' -v

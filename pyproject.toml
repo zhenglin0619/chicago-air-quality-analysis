@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chicago-air-quality"
+version = "0.1.0"
+description = "Reproducible Chicago PM2.5 collection and analysis"
+# NumPy 2.2.6 supports Python through 3.13; Docker uses 3.12.
+requires-python = ">=3.12,<3.14"
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+chicago_air_quality = ["sql/basic_analysis/*.sql"]

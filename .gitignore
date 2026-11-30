@@ -6,6 +6,18 @@
 # Generated files
 logs/
 data/raw/
+data/database/
+data/cleaning/
+data/analysis/
+data/workflow/
+data/repro_check/
+data/airflow_runs/
+
+# Generated SQLite databases and transaction sidecars, wherever created
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
 
 # Local environment
 .venv/
@@ -232,3 +244,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+data/hourly/
