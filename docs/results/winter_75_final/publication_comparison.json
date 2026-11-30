@@ -1,0 +1,124 @@
+{
+  "status": "passed",
+  "source_base_commit": "25bb2fd",
+  "source_note": "Current code at this base plus the report readiness wording correction; provenance.json records the generated-code hashes.",
+  "method": "Fresh saved-response replay, new SQLite import, 75% cleaning, analysis and separate-process verification; no live requests.",
+  "runtime": "Host Python 3.12 virtual environment with pinned dependencies; this is not a fresh Docker or Airflow run.",
+  "workspace": "data/workflow/publication_25bb2fd",
+  "historical_snapshot": "docs/results/winter_75",
+  "figure_count": 7,
+  "figure_formats": [
+    "png",
+    "svg"
+  ],
+  "csv_comparisons": [
+    {
+      "file": "correlations.csv",
+      "rows": 10,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [],
+      "numeric_representation_differences": 11
+    },
+    {
+      "file": "daily_values.csv",
+      "rows": 450,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [
+        "source_batch_id"
+      ],
+      "numeric_representation_differences": 0
+    },
+    {
+      "file": "date_summary.csv",
+      "rows": 90,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [],
+      "numeric_representation_differences": 0
+    },
+    {
+      "file": "event_comparison.csv",
+      "rows": 10,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [
+        "source_batch_id"
+      ],
+      "numeric_representation_differences": 0
+    },
+    {
+      "file": "monthly_summary.csv",
+      "rows": 15,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [],
+      "numeric_representation_differences": 0
+    },
+    {
+      "file": "paired_daily.csv",
+      "rows": 900,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [],
+      "numeric_representation_differences": 0
+    },
+    {
+      "file": "station_summary.csv",
+      "rows": 5,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [],
+      "numeric_representation_differences": 0
+    },
+    {
+      "file": "trace_examples.csv",
+      "rows": 10,
+      "scientific_fields_match": true,
+      "changed_provenance_fields": [
+        "source_batch_id"
+      ],
+      "numeric_representation_differences": 0
+    }
+  ],
+  "generated_output_hashes_verified": true,
+  "standalone_verification": {
+    "status": "passed",
+    "run_id": "a118477d77a28f00e719c91db1975a0e4e847a15ecf45f0822b22853f408b97c",
+    "min_coverage_threshold": 75,
+    "comparison_checks": {
+      "paired_daily_rows_matched": 900,
+      "correlation_pairs_matched": 10,
+      "correlation_coefficients_matched": 30,
+      "event_rows_matched": 10,
+      "selected_dates": {
+        "highest_five_station_mean": "2026-02-15",
+        "largest_between_station_range": "2026-02-15"
+      }
+    },
+    "raw_records_rechecked": 450,
+    "daily_rows_matched": 450,
+    "summary_groups_matched": 20,
+    "aligned_dates_matched": 90,
+    "missing_or_duplicate_keys": 0,
+    "minimum_reported_coverage_pct": 92.0,
+    "partial_days": 22,
+    "partial_observation_counts": {
+      "22/24": 1,
+      "23/24": 21
+    },
+    "units": [
+      "\u00b5g/m\u00b3"
+    ],
+    "method": "Recheck saved API evidence and cleaning decisions; independently aggregate source CSV using Decimal and statistics; compare every SQL export row and group.",
+    "numeric_relative_tolerance": 1e-11,
+    "numeric_absolute_tolerance": 1e-10
+  },
+  "repository_tests": {
+    "status": "passed",
+    "tests_run": 90,
+    "command": "python -m unittest discover -s tests -q",
+    "python": "3.12.5",
+    "environment": "Pinned project and dashboard dependencies in the local venv"
+  },
+  "artifact_checks": {
+    "html_image_references": 7,
+    "pngs_visually_inspected": 7,
+    "local_html_and_documentation_links": "passed",
+    "generated_output_and_code_hashes": "passed"
+  }
+}

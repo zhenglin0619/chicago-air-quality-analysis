@@ -1,0 +1,101 @@
+{
+  "run_id": "a118477d77a28f00e719c91db1975a0e4e847a15ecf45f0822b22853f408b97c",
+  "created_utc": "2026-11-30T03:05:26.035741+00:00",
+  "scope": {
+    "date_from": "2025-12-01",
+    "date_to": "2026-02-28",
+    "sensors": [
+      2070,
+      2933,
+      2934,
+      3277,
+      2087664
+    ]
+  },
+  "policy": {
+    "min_coverage": 75.0,
+    "percentage_tolerance": 1,
+    "provisional": true,
+    "timezone": "America/Chicago",
+    "version": "pilot-conservative-v1"
+  },
+  "database_sha256": "42875421819f8dca611ac53363da67aeee517f63d569aa7ef9452c0e20a55b7a",
+  "snapshot_sha256": {
+    "daily_measurements.csv": "9b0380979a3ec7b1adef443a6fd9ad1a96282f2fabe65c7b769e26fe58770617",
+    "daily_pm25.csv": "34ea9c71098a6e8f8bc1e62f6e95a9a2f4ca78a541fb8f368ebdeb46ba8310b2",
+    "manifest.json": "1ae46b373f7d86159e843e4550af3c2aa5f88121cedbec45eef53122601a84d3",
+    "raw/days_2070_page_1.json": "c39f95087f01241dd378194378e91f4365d5fd7edced539fce54b580317d3d07",
+    "raw/days_2087664_page_1.json": "6833fb17065877c24b497ff60b24dd25a7949c6cdf1cb4c37eccc378b36330d9",
+    "raw/days_2933_page_1.json": "f8e6e7444749174cd31335e98fc5eadc70a9c757675bf5cd40911b3667992496",
+    "raw/days_2934_page_1.json": "db0881dc216b31fd343d84f2735b785d8eb9651139ebe1bf615b8f97a02c3bf4",
+    "raw/days_3277_page_1.json": "1324df62caf37a1a2df03efafaa7b2b21d5885e8db0a8cbfed336e7ad5946119",
+    "raw/location_1153.json": "79b190bd26daf3b29de30de717af5694a0ed723aac60eea7b06eeb2f67e75c27",
+    "raw/location_1657.json": "f1a63d228dfbdd197cba57b059220597e8a5108713c094c4523a61744a162d24",
+    "raw/location_1856.json": "07a76895e8e921121570585ce3d432bb004bec53c076c4fc25bc124249a1fc58",
+    "raw/location_2085.json": "c768105a3cdfa5d9fc646343c3382e683d3b42aac3ce74b3f74ee3bb1f2934f3",
+    "raw/location_424.json": "f2bdf48ec98ef4fe83131ce677dfe8e41b0196b5a0c06930e673195ef90a824d",
+    "raw/sensor_2070.json": "6794bdf609194e17ba9ccb9bbb3ea995af944e50e4c8ae9346d2f319d75aa575",
+    "raw/sensor_2087664.json": "8c3569760fda5e43f561013d51108201524118b0af13b2f833c945fa9c51b5e1",
+    "raw/sensor_2933.json": "7857213ec56df4afa296c056a16d98aac4d568046a998188716dc24dd1286f64",
+    "raw/sensor_2934.json": "83684be17fdab8748c1085bc3ce73bcba9a15819c2461f7403fcdc8970aab419",
+    "raw/sensor_3277.json": "351be2c21ab62ebf3876edfbc9ce42de5e746afa0bb52c26e07917afc24a92a6",
+    "requests.json": "a32c20bdb2dd4d48417ad8845a25639c0329ffec9c977865de284cfdc652a6a0",
+    "selected_stations.csv": "77bed43f4cbe67d6c2b1ae4548d344271099d924f52240aff0f797cbc7fd7e3f",
+    "validation.json": "b1a5296df883cbf7137f943e8da61a216ad83bdd20ffee60890055ac1ae2b327"
+  },
+  "code_sha256": {
+    "analysis.py": "b97b9a5e2d1dba627a96d1daf819838cf653ec319a581ce441f179a384350d05",
+    "verification/analysis.py": "2306070167b552e80de233d12e9b2c7f2abf31bd4508f6a926143a71580df744",
+    "verification/cleaning.py": "724fe41c79d8d3b103f123a8ce2fc4c9e28dede214dba4fcb635018e5454f5ec",
+    "station_comparison.py": "0d85ce9014a8c6349f0624c15b9f2e72a71c73bd339fae0b80260f6ede982ca5",
+    "figure_style.py": "bfd3b67010b98e944af4c31b69ace87e3d4d30e2f855dcb2ba883ad161474c51",
+    "sql/basic_analysis/daily.sql": "478e69ab6f387b0bbda6194b6d9b4fcd2f85d50f3cd1a453fcaf1dc3a82152d0",
+    "sql/basic_analysis/dates.sql": "69fc2033de5f0a2fbadf257209ce535b8e24c4765eecf4abde2b1226754d4338",
+    "sql/basic_analysis/events.sql": "5c5d1fac66c77b2627884f25931f7d32c9c1b45071f1c1b4b899fcaf839de35f",
+    "sql/basic_analysis/pairs.sql": "a641442aa8b14e746042075f0a9042323f56d1580c00261bee19537f8d8924f4",
+    "sql/basic_analysis/scope.sql": "d0ac6ce68aabc76bfa1feb653fa36e852a6ef4fac36d91f5008ed1d83341b6d5",
+    "sql/basic_analysis/summary.sql": "eb1f60c7b5851b8320dfeee500bb491a5af1a06d5bdfcc76b49596df43bf2970"
+  },
+  "versions": {
+    "python_sqlite": "3.45.3",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6",
+    "matplotlib": "3.10.8"
+  },
+  "output_sha256": {
+    "correlations.csv": "cd5024b5bbb17630c5e016976f8202cf99426e11151b5bc53d04106a3ea18951",
+    "daily_heatmap.png": "f7146f0a4d22d6f42e4347a8c425733ba3a2906a9ac8e71c5fd6e89fa9548f13",
+    "daily_heatmap.svg": "abcca63ea0e5b042ac3f37d3bc29934d000310e1a8cc4472706697517dc8c257",
+    "daily_timeseries.png": "99a5f5ccb5472b3b7d76da45ad1aec1614dcca7af933681be10dd7dce92ca53e",
+    "daily_timeseries.svg": "265e89eeeb4ef1fcc2de41fe69c61306db51a96a62cd86751530c8a132162e5d",
+    "daily_values.csv": "58f12519735fd63f827a9bc9df956e56f98879821aca242fd6910a7e8262c068",
+    "date_summary.csv": "2457cd021281aa61d278ae8f729d12c1ce6f7ef66d08be93d6df46b228300b54",
+    "event_comparison.csv": "996845d5090f7a34a3028e2f26c1c5fd0ebe9e5cc1859468fcd25a51bf7d24a7",
+    "findings.md": "82d5bc679b8df679954992d291f8ae61e8ef3a38cf034b333ccd7c0bce739030",
+    "monthly_means.png": "ca055a74c9a69cc7cd323d47e42c648badfce68ce74fe50ecd61f54d43f9c562",
+    "monthly_means.svg": "9b3a0cfa192c257a16cebc98d993f9a434ee3e7b5b363618d86361bf420a2ef2",
+    "monthly_summary.csv": "d916c17defce472e7e000874d819d25de6a21976a9fb8600444a40ed63579fb7",
+    "paired_daily.csv": "671db19198077e95526eff0ca1564b337dc3e92c37423ac89be7bc68848e9596",
+    "report.html": "48e3a1693642e052944a119950f76777f6f82b759dee3e00dee0d2701e32110a",
+    "selected_dates.png": "6a0c2ad570b39065b708af14ed39364a04d5dee1603ca8cdd2025497910bb9df",
+    "selected_dates.svg": "8cd1d04c772e23c0935e61a1e75f6e1de3c909454d869e13e6f564e84b4c3c4c",
+    "station_correlations.png": "4f35817a375954edc21628d65ea0cdaaee94e7a36cababe03a9f402ab13eeffd",
+    "station_correlations.svg": "240c165951974a8894eecdb08f49530246cd8d1cbf1c41d50d33afee07754b8d",
+    "station_distribution.png": "db40dc4ec47aac3ed8b72d696637fff7fa42b801cfd1c76853266d2a260bb4d8",
+    "station_distribution.svg": "9727dba93be0755b52a005e720332d50c0f59c5d5dd83bd571aafe2db47e66d1",
+    "station_map.png": "11ed1affb10e4b28f3432df9382e614a1cb6014f4dc0837a0f74c6894c2ccf64",
+    "station_map.svg": "ac69ad8e44400315d9b9ed3adab5c278896dc120b1d47c8403c20df9e3824227",
+    "station_summary.csv": "df01257ea4231491152461018f0c644233dd35c812455bd803684b4680ce2ba8",
+    "trace_examples.csv": "50815dcef65b3c239938259672b248ba334694897f3008b3a185acbe521fcee6",
+    "verification.json": "6ddc03d6df2999fd84771314018ddf3ef2366fdf00772adb058a9f50a63d8fed"
+  },
+  "figure_sources": {
+    "daily_timeseries": "daily_values.csv",
+    "station_distribution": "daily_values.csv",
+    "monthly_means": "monthly_summary.csv",
+    "station_correlations": "correlations.csv",
+    "selected_dates": "event_comparison.csv",
+    "daily_heatmap": "daily_values.csv",
+    "station_map": "snapshot selected_stations.csv + station_summary.csv"
+  }
+}

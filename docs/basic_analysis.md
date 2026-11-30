@@ -102,7 +102,8 @@ The full tests include a fresh database with both cleaning policies, intentional
 summary/duplicate corruption, incorrect paired values, altered coefficients,
 incorrect event baselines, tied ranks and constant series. Saved outputs are also
 checked by a standalone verifier. See [the review and clean-environment record](analysis_review.md)
-for the actual completed run. The reproduction record covers the final five-figure analysis.
+for the historical five-figure run. The current seven-figure publication has a
+separate [comparison and verification record](results/winter_75_final/publication_comparison.json).
 
 ## Reading the figures and files
 
@@ -139,8 +140,9 @@ names are always printed as text, so identity never depends on color alone.
   consolidated visually.
 
 Plotted coordinates, medians, slope-chart points, heatmap cells, correlation dots and
-baseline markers are checked against their verified inputs. Local runs save every figure as PNG and SVG. The curated repository result
-snapshot retains PNG only; vector exports can be regenerated locally.
+baseline markers are checked against their verified inputs. Local runs and the
+current [published snapshot](results/winter_75_final/) retain PNG and SVG exports.
+The historical five-figure snapshot retains PNG only.
 The English HTML report starts with a short findings list; detailed interpretation
 can be expanded, and tables/CSV links provide the underlying values.
 

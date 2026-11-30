@@ -12,13 +12,14 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from chicago_air_quality.database import load
+from chicago_air_quality.dashboard_data import DEFAULT_RESULTS
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / 'data/samples/2025-12-01_2026-02-28'
 AVAILABLE = (importlib.util.find_spec('streamlit') and importlib.util.find_spec('plotly')
              and (ROOT / 'dashboard/app.py').is_file()
-             and (ROOT / 'docs/results/winter_75/daily_values.csv').is_file())
+             and (ROOT / DEFAULT_RESULTS / 'daily_values.csv').is_file())
 
 
 @unittest.skipUnless(AVAILABLE, 'requires dashboard dependencies, app and saved daily exports')

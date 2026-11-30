@@ -332,7 +332,8 @@ def write_report(output, tables, verification):
     md += 'All 900 paired date rows, 30 correlation coefficients and ten selected-date rows were independently verified. '
     md += 'See verification.json and provenance.json for the actual run evidence.\n\n## Limitations\n\n' + limitations
     md += '\n\n## Readiness\n\nThe scoped descriptive questions now have numerical results, figures and independent checks. '
-    md += 'The course project still needs a DAG and final presentation. Any source or weather explanation needs additional evidence.\n'
+    md += 'The project includes an Airflow DAG and a Daily/Hourly dashboard; the final presentation remains to be completed. '
+    md += 'Any source or weather explanation needs additional evidence.\n'
     (output / 'findings.md').write_text(md, encoding='utf-8')
     sections = ''.join(f'<p>{html.escape(p)}</p>' for p in paragraphs)
     figures = ''.join(f'<figure><img src="{name}.png" alt="{label}" loading="lazy"><figcaption>{label}</figcaption></figure>' for name, label in

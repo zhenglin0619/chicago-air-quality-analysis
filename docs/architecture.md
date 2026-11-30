@@ -117,12 +117,14 @@ the repository root. See [run and reproduction instructions](running.md).
 | `data/samples/2026-11-01_2026-11-07/` | Earlier seven-day pilot; separate scope |
 | `data/workflow/`, `data/airflow_runs/` | Ignored local pipeline runs |
 | `data/database/`, `data/cleaning/`, `data/analysis/` | Ignored generated databases and working outputs |
-| `docs/results/winter_75/` | Curated five-PNG report snapshot, CSVs and historical verification evidence |
+| `docs/results/winter_75_final/` | Current seven-figure report, PNG/SVG exports, CSVs and verification evidence; Daily dashboard default |
+| `docs/results/winter_75/` | Preserved historical five-PNG snapshot and verification evidence |
 | `docs/analysis_insights.md` | Maintained research interpretation |
 
-Current analysis code generates seven figures; the curated snapshot retains
-five PNGs from the reviewed run. New local runs also export SVGs and record
-current package paths and hashes. Historical snapshot hashes remain unchanged.
+Current analysis code and the current curated snapshot both contain seven figures
+in PNG and SVG formats. The publication comparison checks the new CSVs against
+the historical result values, with differences limited to import references and
+floating-point representation. Historical snapshot files remain unchanged.
 
 ## Checks and further reading
 
