@@ -193,6 +193,27 @@ class IntegratedDashboardTests(unittest.TestCase):
             self.assert_ok(app)
         self.assertTrue(any('daily_mean_from_hours' in table.value.columns for table in app.dataframe))
 
+    def test_hourly_events_respect_gaps_and_ties(self):
+        app = self.hourly()
+        self.assertEqual(self.metric(app, "Fully reported hours"), "23")
+        self.assertEqual(self.metric(app, "Hours with all stations high"), "3")
+        self.assertEqual(self.metric(app, "Longest run"), "3 h")
+        app.slider(key="event_percentile").set_value(95).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Hours with all stations high"), "2")
+        app.multiselect[0].set_value(["ALSIP"]).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Fully reported hours"), "24")
+        self.assertTrue(any("No run has both" in item.value for item in app.info))
+
+    def test_hourly_events_keep_absent_station_in_denominator(self):
+        app = self.hourly()
+        day = datetime(2026, 2, 15).date()
+        next(w for w in app.date_input if w.label == "Date range").set_value((day, day)).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Fully reported hours"), "0")
+        self.assertTrue(any("No hour has readings" in item.value for item in app.info))
+
     def test_sqlite_source_matches_csv_and_is_read_only(self):
         before = self.database.read_bytes()
         app = self.hourly('SQLite')

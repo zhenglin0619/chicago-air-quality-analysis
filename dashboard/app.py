@@ -29,6 +29,7 @@ import streamlit as st
 
 # Existing modules that belong to the TEAM project, not our add-on dashboard.
 from chicago_air_quality import dashboard_data as dd
+from chicago_air_quality import hourly_analysis as ha
 from chicago_air_quality.figure_style import WHO_24H_GUIDELINE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -626,21 +627,82 @@ def lagged_correlation(wide,a,b,max_lag=6):
     return pd.DataFrame(rows)
 
 
-def event_hours(data,percentile=90):
-    if data.empty:
-        return pd.DataFrame()
-    thresholds=data.groupby("location_name").pm25.quantile(percentile/100).to_dict()
-    e=data.copy()
-    e["station_threshold"]=e.location_name.map(thresholds)
-    e["is_high"]=e.pm25>=e.station_threshold
-    summary=e.groupby("datetime_utc").agg(
-        stations_reporting=("location_name","nunique"),
-        stations_high=("is_high","sum"),mean_pm25=("pm25","mean"),
-        max_pm25=("pm25","max"),
-    ).reset_index()
-    summary["local_time"] = summary.datetime_utc.dt.tz_convert("America/Chicago").dt.strftime("%Y-%m-%d %H:%M %Z")
-    return summary.sort_values(["stations_high","mean_pm25"],ascending=False)
+def hourly_events(valid, stations):
+    st.subheader("How often did stations record high PM2.5 together?")
+    q = st.slider("Station percentile", 80, 99, 90, key="event_percentile")
+    st.caption(f"Each station uses its own P{q} from the filtered readings. "
+               "Values at or above that level count as high. Ties count too.")
+    sites = valid[["sensor_id", "location_name"]].drop_duplicates()
+    if sites.isna().any().any() or sites.sensor_id.duplicated().any() or sites.location_name.duplicated().any():
+        st.warning("Event comparisons require one distinct sensor per station.")
+        return
+    flagged = ha.flag_readings(valid, q / 100)
+    flags = flagged.pivot(index="datetime_utc", columns="location_name", values="high")
+    aligned = flags.reindex(columns=stations).dropna().astype(bool)
+    counts = ha.synchrony_counts(aligned)
+    total = len(aligned)
+    any_high = int(counts.hours.iloc[1:].sum())
+    shared = int(counts.hours.iloc[-1])
+    cols = st.columns(3 if len(stations) > 1 else 2)
+    cols[0].metric("Fully reported hours", f"{total:,}")
+    cols[1].metric("Hours with any station high", f"{any_high:,}")
+    if len(stations) > 1:
+        cols[2].metric("Hours with all stations high", f"{shared:,}" if total else "—")
+    if not total:
+        st.info("No hour has readings from every selected station. Try fewer stations or a wider date range.")
+    elif not any_high:
+        st.info("No station reached its threshold during fully reported hours.")
+    elif len(stations) > 1:
+        st.write(f"All {len(stations)} stations were high in **{shared / any_high:.1%}** "
+                 f"of the {any_high:,} fully reported hours with at least one high reading.")
+        bars = counts.iloc[1:]
+        fig = go.Figure(go.Bar(x=bars.index, y=bars.hours, text=bars.hours, textposition="outside",
+            marker_color=["#137a77" if n == len(stations) else "#316b93" for n in bars.index],
+            hovertemplate="%{x} high · %{y} hours<extra></extra>"))
+        fig.update_xaxes(title="Stations high at the same time", dtick=1)
+        fig.update_yaxes(title="Hours", range=[0, bars.hours.max() * 1.22])
+        st.plotly_chart(style(fig, 310), width="stretch")
+    else:
+        st.caption("Select more stations to compare simultaneous highs.")
 
+    st.subheader("How long did high readings last?")
+    st.caption("Each station contributes its own consecutive hours, even when others are missing. "
+               "Gaps break a run. Only runs with a reading below the threshold on both sides count here.")
+    runs = ha.runs_from_flags(flagged)
+    bounded = runs.loc[runs.bounded].sort_values(["hours", "peak"], ascending=False)
+    if bounded.empty:
+        st.info("No run has both boundaries observed in this selection.")
+    else:
+        long = bounded.hours.ge(6)
+        share = bounded.loc[long, "hours"].sum() / bounded.hours.sum()
+        a, b, c = st.columns(3)
+        a.metric("Bounded runs", len(bounded))
+        b.metric("Longest run", f"{bounded.hours.max()} h")
+        c.metric("High station-hours in runs ≥6 h", f"{share:.1%}",
+                 help="Share of all station-hours in bounded runs. Each monitor contributes separately.")
+        with st.expander("Station runs by duration"):
+            table = bounded[["location_name", "start_utc", "end_utc", "hours", "peak"]].copy()
+            for col in ["start_utc", "end_utc"]:
+                table[col] = table[col].dt.tz_convert("America/Chicago").dt.strftime("%Y-%m-%d %H:%M %Z")
+            table.columns = ["Station", "Start", "End (exclusive)", "Hours", "Peak (µg/m³)"]
+            st.dataframe(table, hide_index=True, width="stretch")
+
+    with st.expander("Hourly details and station thresholds"):
+        thresholds = flagged.groupby("location_name").threshold.first()
+        st.dataframe(thresholds.rename_axis("Station").rename(f"P{q} (µg/m³)").reset_index(),
+                     hide_index=True, width="stretch")
+        minimum = st.number_input("Minimum reporting stations for this table", 1, len(stations), len(stations))
+        events = flagged.groupby("datetime_utc").agg(
+            Reporting=("location_name", "nunique"), High=("high", "sum"),
+            Average=("pm25", "mean"), Highest=("pm25", "max"))
+        events = events.loc[(events.Reporting >= minimum) & (events.High > 0)]
+        if events.empty:
+            st.info("No high hours meet this reporting minimum.")
+        else:
+            events = events.sort_values(["High", "Average"], ascending=False).round(2)
+            events.index = events.index.tz_convert("America/Chicago").strftime("%Y-%m-%d %H:%M %Z")
+            st.caption("Average and highest PM2.5 (µg/m³) include all reporting stations in each hour.")
+            st.dataframe(events.rename_axis("Chicago time").reset_index(), hide_index=True, width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -1362,20 +1424,7 @@ def render_hourly():
                            "It must not be interpreted as transport direction or causation.")
 
     with p_events:
-        st.subheader("High-concentration episodes across selected monitors")
-        q=st.slider("Each station's own high-value percentile",80,99,90,1)
-        min_station=st.number_input("At least this many reporting stations",min_value=1,max_value=len(stations),value=min(2,len(stations)))
-        events=event_hours(valid,q)
-        if not events.empty:
-            events=events[events.stations_reporting>=min_station]
-            st.dataframe(events[["local_time","stations_reporting","stations_high","mean_pm25","max_pm25"]].head(25),
-                hide_index=True,width="stretch")
-            st.plotly_chart(style(px.scatter(events.head(80),x="datetime_utc",y="mean_pm25",
-                size="stations_high",color="stations_reporting",hover_data=["local_time"],
-                labels={"datetime_utc":"UTC (hover for Chicago time)","mean_pm25":"Mean of reporting stations (µg/m³)"})),
-                width="stretch")
-            st.caption("A 'high' hour is above that station's chosen empirical percentile in the current selection, "
-                       "not an official health threshold. Missing stations are not counted as low.")
+        hourly_events(valid, stations)
 
     with p_quality:
         st.subheader("What proportion of hourly values is actually observed?")
