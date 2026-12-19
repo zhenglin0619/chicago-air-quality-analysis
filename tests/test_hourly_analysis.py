@@ -10,6 +10,7 @@ import pandas as pd
 
 from chicago_air_quality.hourly_analysis import (
     FIELDS, aligned_means, daily_windows, diurnal_profile, episode_summary, peak_summary,
+    aligned_flags, pair_overlap, synchrony_counts,
     reconcile, station_day_peaks, station_episodes, weekday_contrasts,
 )
 
@@ -220,3 +221,39 @@ class HourlyAnalysisTests(unittest.TestCase):
         for q in (0, 1, -1, float("nan")):
             with self.subTest(q=q), self.assertRaises(ValueError):
                 station_episodes(panel, q)
+
+    def test_thresholds_precede_alignment(self):
+        self.rows.pop(0)
+        self.daily.loc[0, ["observed_count", "percent_coverage"]] = [23, 96]
+        panel = self.audit()
+        panel.hours["pm25"] = panel.hours.hour_local.astype(float)
+        flags = aligned_flags(panel, .5)
+        self.assertEqual(len(flags), 23)
+        self.assertEqual(flags.sum().tolist(), [12, 12])
+        # Full second station has a 25th percentile of 5.75, aligned-only is 6.5.
+        self.assertEqual(aligned_flags(panel, .25)[2].sum(), 18)
+
+    def test_synchrony_denominators_and_missing_bins(self):
+        flags = pd.DataFrame({1: [True, False, False], 2: [True, False, False]})
+        counts = synchrony_counts(flags)
+        self.assertEqual(counts.hours.tolist(), [2, 0, 1])
+        self.assertTrue(pd.isna(counts.loc[0, "pct_given_any"]))
+        self.assertAlmostEqual(counts.loc[2, "pct_all"], 100 / 3)
+        self.assertEqual(counts.loc[2, "pct_given_any"], 100)
+
+    def test_lag_direction_and_timestamp_gaps(self):
+        times = pd.date_range("2026-01-01", periods=4, freq="h", tz="UTC").delete(2)
+        flags = pd.DataFrame({1: [True, False, False], 2: [False, True, False]}, index=times)
+        pairs = pair_overlap(flags, (-1, 0, 1)).set_index("lag_hours")
+        self.assertEqual(pairs.paired.tolist(), [1, 3, 1])
+        self.assertEqual(pairs.loc[1, "jaccard"], 1)
+        self.assertEqual(pairs.loc[0, "jaccard"], 0)
+        self.assertTrue(pd.isna(pairs.loc[-1, "jaccard"]))
+
+    def test_no_high_hours_and_all_unordered_pairs(self):
+        flags = pd.DataFrame(False, index=pd.date_range("2026-01-01", periods=2, freq="h",
+                                                       tz="UTC"), columns=range(5))
+        self.assertTrue(synchrony_counts(flags).pct_given_any.isna().all())
+        pairs = pair_overlap(flags)
+        self.assertEqual(len(pairs), 10)
+        self.assertTrue(pairs.jaccard.isna().all())

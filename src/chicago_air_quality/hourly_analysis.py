@@ -1,6 +1,7 @@
 """Reconcile parsed OpenAQ hours with the verified daily analysis panel."""
 
 from dataclasses import dataclass
+from itertools import combinations
 
 import numpy as np
 import pandas as pd
@@ -228,3 +229,42 @@ def episode_summary(runs: pd.DataFrame) -> pd.DataFrame:
                            six_plus=lengths.ge(6).sum(), hours_in_six_plus=lengths[lengths.ge(6)].sum(),
                            median_hours=lengths.median(), longest_hours=lengths.max())
     return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def aligned_flags(panel: HourlyPanel, quantile=.90) -> pd.DataFrame:
+    """Compute thresholds before restricting comparisons to fully reported hours."""
+    hours = high_hours(panel, quantile)
+    flags = hours.pivot(index="datetime_utc", columns="sensor_id", values="high")
+    return flags.dropna().astype(bool).sort_index()
+
+
+def synchrony_counts(flags: pd.DataFrame) -> pd.DataFrame:
+    """Distribution of high sensor counts per UTC hour, including zero."""
+    n = flags.sum(axis=1)
+    bins = pd.RangeIndex(flags.shape[1] + 1, name="stations_high")
+    counts = n.value_counts().reindex(bins, fill_value=0).rename("hours")
+    any_high = n.gt(0).sum()
+    result = counts.to_frame()
+    result["pct_all"] = 100 * counts / len(flags) if len(flags) else np.nan
+    result["pct_given_any"] = 100 * counts / any_high if any_high else np.nan
+    result.loc[0, "pct_given_any"] = np.nan
+    return result
+
+
+def pair_overlap(flags: pd.DataFrame, lags=(0,)) -> pd.DataFrame:
+    """Jaccard overlap of high hours. Positive lag compares A(t) with B(t+lag).
+
+    Shift timestamps, not row positions. Both endpoints must be fully observed.
+    """
+    records = []
+    for lag in lags:
+        if isinstance(lag, bool) or not isinstance(lag, (int, np.integer)):
+            raise ValueError("Lags must be integer hours")
+        later = flags.shift(-int(lag), freq="h")
+        common = flags.index.intersection(later.index)
+        for a, b in combinations(flags.columns, 2):
+            x, y = flags.loc[common, a], later.loc[common, b]
+            both, either = int((x & y).sum()), int((x | y).sum())
+            records.append(dict(sensor_a=a, sensor_b=b, lag_hours=lag, paired=len(common),
+                                both=both, either=either, jaccard=both / either if either else np.nan))
+    return pd.DataFrame(records)

@@ -7,6 +7,7 @@ import pandas as pd
 
 from chicago_air_quality.hourly_analysis import (
     daily_windows, diurnal_profile, episode_summary, peak_summary,
+    aligned_flags, pair_overlap, synchrony_counts,
     reconcile, station_day_peaks, station_episodes, weekday_contrasts,
 )
 from load_hourly_database import parse_source
@@ -75,6 +76,18 @@ def main():
             print(f"{label} (Chicago time, end exclusive, µg/m³)")
             cols = ["location_name", "threshold", "start", "end", "hours", "peak", "bounded"]
             print(top[cols].to_string(index=False) if len(top) else "No eligible runs")
+
+        flags = aligned_flags(panel, q)
+        print(f"Simultaneous station counts at P{100*q:.0f} | fully observed hours only")
+        print(synchrony_counts(flags).round(2).to_string())
+        pairs = pair_overlap(flags, lags=(-1, 0, 1))
+        for col in ("sensor_a", "sensor_b"):
+            pairs[col] = pairs[col].map(stations)
+        table = pairs.pivot(index=["sensor_a", "sensor_b"], columns="lag_hours", values="jaccard")
+        same = pairs.loc[pairs.lag_hours.eq(0)].set_index(["sensor_a", "sensor_b"])
+        print("Jaccard overlap | counts at lag 0, positive lag compares A(t) to B(t+lag)")
+        print(same[["both", "either"]].join(table.add_prefix("lag_")).round(3).to_string())
+        print("Paired hours by lag:", pairs.groupby("lag_hours").paired.first().to_dict())
 
 
 if __name__ == "__main__":
