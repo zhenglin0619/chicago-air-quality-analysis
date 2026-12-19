@@ -50,12 +50,14 @@ Hourly exploration requires separately prepared data.
 
 ### Dashboard preview
 
-Explore daily PM2.5 across five monitors without an API key. Filter by station,
-date or hourly coverage to see how the daily trends change.
+Explore 90 days of PM2.5 readings from five Chicago-area monitors without an API key.
+In **Events**, find the day with the highest five-station average. In **Quality & export**,
+see why two stations switch places when all five must report every hour.
 
 ![Daily Streamlit view with station filters, 450 station-days and PM2.5 trends across 90 days](docs/images/dashboard-daily.png)
 
 [Run the dashboard](#launch-the-interactive-dashboard) ·
+[Dashboard guide](docs/running.md#explore-the-results-in-the-interactive-dashboard) ·
 [View daily trends by station](docs/results/winter_75_final/daily_timeseries.png) ·
 [Explore hourly peaks and duration](docs/results/hourly_temporal/)
 
@@ -216,8 +218,8 @@ Data quality checks are integrated throughout the pipeline.
 
 | Validation | Result |
 | --- | --- |
-| Full regression suite | 134 tests passed (local Python 3.12 environment) |
-| Dashboard integration and data tests | 16 tests passed |
+| Full regression suite | 143 tests passed (local Python 3.12 environment) |
+| Dashboard integration and data tests | 25 tests passed |
 | Airflow DAG execution | 8 tasks completed |
 | Daily source reconciliation | 450/450 observations matched |
 | Duplicate station-date records | 0 |
@@ -251,6 +253,10 @@ python -m streamlit run dashboard/app.py
 ```
 
 Open [http://localhost:8501](http://localhost:8501) in your browser.
+
+For **Hourly** mode, [prepare a local CSV or SQLite database](docs/hourly_pipeline.md).
+The [hourly report](docs/results/hourly_temporal/) includes the results and charts
+for readers who want to explore the findings without downloading hourly data.
 
 ### Reproduce the Pipeline
 

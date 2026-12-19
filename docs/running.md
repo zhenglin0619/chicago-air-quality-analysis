@@ -191,25 +191,60 @@ Then open http://localhost:8501. To view your own daily run, open **Data source*
 in the sidebar and set **Daily analysis output folder** to e.g.
 `data/workflow/analysis`, or to an Airflow run's analysis folder.
 
-| Tab | What it shows |
-| --- | --- |
-| Daily: Overview / Chart gallery / Calendar explorer | Daily trends, selectable chart types and calendar heatmaps |
-| Daily: Compare stations / Correlations / Pollution events | Distributions, monthly means, paired comparisons, correlations and selected-day baselines |
-| Daily: Data quality / Station map / Data explorer | Display coverage, monitor positions and downloadable daily values |
-| Hourly: Trends / Single-day drilldown / Heatmaps | Recorded hourly observations, temporal profiles and calendar views |
-| Hourly: Station comparisons / Pollution episodes | Paired UTC-hour comparisons and exploratory high-hour rankings |
-| Hourly: Coverage & daily check / Data & export | Displayed-hour completeness, hourly-to-daily comparison and CSV downloads |
+### Explore the five tabs
 
-The coverage slider only **hides** retained partial-coverage days; it does not re-run
-the 100% cleaning policy. Day-to-day changes never bridge a hidden day. With no filters,
-the daily statistics and correlations match the verified exports (checked in
-`tests/test_dashboard.py`). Hourly defaults to the collector's valid quality
-states. Source coverage percentages and the fraction of usable hours per day
-are separate quantities. Turning off hourly quality checks includes flagged or
-low-coverage nonnegative values in displayed summaries; it does not change stored
-quality decisions. Reconciliation uses the same daily analysis folder selected
-in the sidebar. Missing time intervals break line charts without filling
-concentrations; map tiles require internet access.
+Choose **Daily** or **Hourly** under **Data frequency**. The station, month and
+date controls narrow the selection. Dates follow Chicago local time.
+
+| Tab | Daily | Hourly |
+| --- | --- | --- |
+| Trends | Compare station lines. Open **Daily chart settings** to add a trailing seven-day mean. | Switch between a timeline and a 24-hour mean profile. |
+| Calendar | Look for high days on the calendar. | Inspect a local date or compare hours across dates. |
+| Stations | Compare distributions, paired dates, correlations and monitor locations. | Compare readings at matching UTC hours. |
+| Events | Rank dates when every selected monitor reported and inspect one date. | Count simultaneous highs and measure consecutive high readings at each station. |
+| Quality & export | Compare rankings under two coverage rules and download filtered daily records. | Inspect missing and filtered hours, check daily means and download readings or station-day coverage. |
+
+### Reproduce two findings
+
+**Daily rankings.** Keep all five stations and the full winter selected. Open
+**Quality & export**. All stations met the 75% minimum on 90 dates and had full
+coverage on 71 dates. CHI_SP moved from third to second, ahead of CHI_COM.
+The 428 complete station-days count each monitor separately. Only 355 of those
+station-days fall on the 71 dates complete at all five stations.
+
+The ranking table uses the selected stations and dates before the coverage
+slider. The slider filters displayed records and the daily CSV. It leaves the
+two comparison thresholds fixed. In **Events**, the highest five-station
+average at the default settings was 28.18 µg/m³ on February 15, 2026.
+[Read the coverage analysis](results/coverage_sensitivity/).
+
+**Hourly events.** With the [winter hourly data](hourly_pipeline.md), select
+all five stations, keep quality checks on and open **Events**. At P90, 396 of
+2,137 fully reported hours had at least one high reading. All five stations
+were high in 104 of those 396 hours (26.3%). At P95, the corresponding share
+was 51 of 215 (23.7%).
+
+Each station's percentile uses its filtered readings before alignment. Values
+equal to the threshold count as high. Duration uses each station separately.
+Missing hours break runs, and both adjacent hours must be observed below the
+threshold for a run to count as bounded. These comparisons describe timing
+and cannot identify pollution sources. [Read the hourly analysis](results/hourly_temporal/).
+
+### Interpret hourly coverage and exports
+
+- **Missing** counts expected station-hours absent from the source. **Filtered**
+  counts received hours excluded by the current checks. **Coverage** divides
+  displayed station-hours by expected station-hours, accounting for 23-, 24-
+  and 25-hour local days.
+- Turning off quality checks can include flagged or low-coverage readings.
+  Stored flags stay unchanged. The daily comparison requires at least one
+  displayed reading and the selected daily coverage minimum. It uses the
+  verified daily folder selected in the sidebar.
+- The readings CSV includes displayed values and UTC timestamps. The coverage
+  CSV includes all selected station-days, even those without readings. With
+  checks off, `hours_valid` and `valid_coverage_pct` reflect displayed hours.
+- Missing intervals break time series lines. Online map tiles require internet
+  access.
 
 Streamlit and Plotly stay out of the pipeline image. The offline CI workflow
 also builds an extended dashboard test image and tests both views with networking
