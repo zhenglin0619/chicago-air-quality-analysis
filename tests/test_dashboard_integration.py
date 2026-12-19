@@ -95,6 +95,16 @@ class IntegratedDashboardTests(unittest.TestCase):
         self.assertTrue(any("Daily PM2.5" in item.value for item in app.markdown))
         self.assertEqual(self.metric(app, "Station-days"), "450")
 
+    def test_shared_navigation_and_station_day_units(self):
+        daily = self.app()
+        hourly = self.hourly()
+        for app in (daily, hourly):
+            self.assertEqual([tab.label for tab in app.tabs],
+                             ["Trends", "Calendar", "Stations", "Events", "Quality & export"])
+        self.assertEqual(self.metric(daily, "Calendar days"), "90")
+        self.assertEqual(self.metric(hourly, "Station-days"), "3")
+        self.assertTrue(any("Calendar days with readings: 2" in item.value for item in hourly.caption))
+
     def test_daily_coverage_filter_updates_station_days(self):
         app = self.app()
         self.assertEqual(self.metric(app, 'Station-days'), '450')
