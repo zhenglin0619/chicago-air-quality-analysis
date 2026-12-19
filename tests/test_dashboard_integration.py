@@ -214,6 +214,24 @@ class IntegratedDashboardTests(unittest.TestCase):
         self.assertEqual(self.metric(app, "Fully reported hours"), "0")
         self.assertTrue(any("No hour has readings" in item.value for item in app.info))
 
+    def test_hourly_quality_separates_absent_and_filtered_hours(self):
+        app = self.hourly()
+        self.assertEqual(self.metric(app, "Station-hour coverage"), "72.92%")
+        self.assertEqual(self.metric(app, "Missing station-hours"), "2")
+        self.assertEqual(self.metric(app, "Filtered station-hours"), "24")
+        next(w for w in app.checkbox if w.label == "Apply hourly quality checks").uncheck().run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Station-hour coverage"), "97.92%")
+        self.assertEqual(self.metric(app, "Missing station-hours"), "2")
+        self.assertEqual(self.metric(app, "Filtered station-hours"), "0")
+
+    def test_zero_threshold_still_requires_a_reading(self):
+        app = self.hourly()
+        next(w for w in app.slider if w.label.startswith("Min valid hours")).set_value(0).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Station-days"), "3")
+        self.assertEqual(self.metric(app, "Matched station-days"), "3")
+
     def test_sqlite_source_matches_csv_and_is_read_only(self):
         before = self.database.read_bytes()
         app = self.hourly('SQLite')
