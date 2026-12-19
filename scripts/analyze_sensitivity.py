@@ -1,0 +1,32 @@
+"""Run the descriptive comparison on the published winter sample without network access."""
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+from chicago_air_quality.sensitivity import (
+    block_intervals, build_samples, paired_summary, station_rankings,
+)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--left", default="CHI_SP")
+    parser.add_argument("--right", default="CHI_COM")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    daily = pd.read_csv(root / "docs/results/winter_75_final/daily_values.csv")
+    meta = pd.read_csv(root / "data/samples/2025-12-01_2026-02-28/selected_stations.csv")
+    samples = build_samples(daily, stations=meta.set_index("sensor_id").location_name.to_dict(),
+                            start="2025-12-01", end="2026-02-28")
+    print(samples.summary().round(4))
+    print(station_rankings(samples).round(4).to_string(index=False))
+    print(f"Paired gaps in µg/m³: {args.left} minus {args.right}")
+    print(paired_summary(samples, args.left, args.right).round(4).to_string())
+    for size in (3, 7, 14):
+        print(f"Exploratory 95% moving-block intervals ({size} days, 10000 draws, seed 42)")
+        print(block_intervals(samples, args.left, args.right, block_days=size).round(4))
+
+
+if __name__ == "__main__":
+    main()

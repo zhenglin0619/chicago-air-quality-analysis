@@ -75,3 +75,83 @@ def build_samples(daily: pd.DataFrame, *, stations: Mapping[int, str],
     full = df["observed_count"].eq(df["expected_count"]) & df["percent_coverage"].eq(100)
     common = full.groupby(df["date_local"]).transform("all")
     return CoverageSamples(df, df.loc[full].copy(), df.loc[common].copy())
+
+
+def station_rankings(samples: CoverageSamples) -> pd.DataFrame:
+    """Rank unrounded means, highest first. Ties share the average rank."""
+    names = samples.baseline[["sensor_id", "location_name"]].drop_duplicates()
+    if names["location_name"].duplicated().any():
+        raise ValueError("Station names must uniquely identify sensors")
+    result = names.set_index("sensor_id")
+    for label in ("baseline", "complete", "matched"):
+        group = getattr(samples, label).groupby("sensor_id")["pm25"]
+        result[label + "_days"] = group.size().reindex(result.index, fill_value=0)
+        result[label + "_mean"] = group.mean()
+        result[label + "_rank"] = result[label + "_mean"].rank(ascending=False)
+    result["mean_change"] = result.matched_mean - result.baseline_mean
+    result["pct_change"] = 100 * result.mean_change / result.baseline_mean.replace(0, np.nan)
+    return result.sort_values(["baseline_rank", "location_name"])
+
+
+def _daily_pair(samples: CoverageSamples, left: str, right: str) -> pd.DataFrame:
+    identities = samples.baseline[["sensor_id", "location_name"]].drop_duplicates()
+    if identities["location_name"].duplicated().any():
+        raise ValueError("Station names must uniquely identify sensors")
+    values = samples.baseline.pivot(index="date_local", columns="location_name", values="pm25")
+    if left == right or left not in values or right not in values:
+        raise ValueError("Select two distinct station names from the panel")
+    full = samples.complete
+    dates = full[full.location_name.isin([left, right])].groupby("date_local").size()
+    return pd.DataFrame({
+        "gap": values[left] - values[right],
+        "pair_full": values.index.isin(dates[dates.eq(2)].index),
+        "matched": values.index.isin(samples.matched.date_local),
+    }).sort_index()
+
+
+def paired_summary(samples: CoverageSamples, left: str, right: str) -> pd.DataFrame:
+    """Summarize same-date differences (left minus right). Groups overlap."""
+    pair = _daily_pair(samples, left, right)
+    rows = {}
+    for label, gap in {
+        "baseline": pair.gap,
+        "pair_full": pair.gap[pair.pair_full],
+        "matched": pair.gap[pair.matched],
+        "excluded": pair.gap[~pair.matched],
+        "either_incomplete": pair.gap[~pair.pair_full],
+        "other_only_incomplete": pair.gap[pair.pair_full & ~pair.matched],
+    }.items():
+        rows[label] = dict(days=len(gap), mean_gap=gap.mean(), median_gap=gap.median(),
+                           left_higher=gap.gt(0).sum(), right_higher=gap.lt(0).sum(),
+                           tied=gap.eq(0).sum())
+    return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def block_intervals(samples: CoverageSamples, left: str, right: str, *,
+                    block_days: int = 7, draws: int = 10000, seed: int = 42) -> pd.DataFrame:
+    """Exploratory 95% moving-block percentile intervals for paired mean gaps.
+
+    Resample consecutive dates on the original calendar. Carry the common-date
+    mask with each block to preserve the nesting of matched within baseline.
+    Assumes approximately stationary short-range dependence within this winter.
+    """
+    pair = _daily_pair(samples, left, right)
+    n = len(pair)
+    if not 1 <= block_days < n or draws < 2:
+        raise ValueError("Require 1 <= block_days < panel length and at least two draws")
+    if not pair.matched.any():
+        raise ValueError("No matched dates available")
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(0, n - block_days + 1, (draws, (n + block_days - 1) // block_days))
+    idx = (starts[:, :, None] + np.arange(block_days)).reshape(draws, -1)[:, :n]
+    mask = pair.matched.to_numpy()[idx]
+    if not mask.any(axis=1).all():
+        raise ValueError("A bootstrap draw has no matched dates")
+    gaps = pair.gap.to_numpy()[idx]
+    baseline = gaps.mean(axis=1)
+    matched = np.where(mask, gaps, 0).sum(axis=1) / mask.sum(axis=1)
+    b, m = pair.gap.mean(), pair.gap[pair.matched].mean()
+    estimates = np.column_stack([baseline, matched, matched - baseline])
+    low, high = np.quantile(estimates, [0.025, 0.975], axis=0)
+    return pd.DataFrame({"estimate": [b, m, m - b], "lower": low, "upper": high},
+                        index=["baseline_gap", "matched_gap", "change_in_gap"])

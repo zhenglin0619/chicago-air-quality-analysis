@@ -4,7 +4,9 @@ import unittest
 
 import pandas as pd
 
-from chicago_air_quality.sensitivity import build_samples
+from chicago_air_quality.sensitivity import (
+    block_intervals, build_samples, paired_summary, station_rankings,
+)
 
 
 class CoverageTests(unittest.TestCase):
@@ -49,3 +51,46 @@ class CoverageTests(unittest.TestCase):
         samples = build_samples(self.data, **self.options)
         self.assertTrue(samples.matched.empty)
         self.assertTrue(pd.isna(samples.summary().loc["matched", "mean_pm25"]))
+
+    def test_tied_ranks_and_zero_denominator(self):
+        self.data["pm25"] = 0
+        table = station_rankings(build_samples(self.data, **self.options))
+        self.assertEqual(table.baseline_rank.tolist(), [1.5, 1.5])
+        self.assertTrue(table["pct_change"].isna().all())
+
+    def test_pair_and_all_stations_use_different_dates(self):
+        third = self.data.iloc[[1, 3]].copy()
+        third["location_name"], third["sensor_id"] = "C", 3
+        third.loc[3, ["observed_count", "percent_coverage"]] = [23, 96]
+        self.options["stations"][3] = "C"
+        samples = build_samples(pd.concat([self.data, third]), **self.options)
+        table = paired_summary(samples, "A", "B")
+        self.assertEqual(table.loc["matched", "days"], 0)
+        self.assertEqual(table.loc["pair_full", "mean_gap"], -2)
+        self.assertEqual(table.loc["other_only_incomplete", "days"], 1)
+        self.assertEqual(table.loc["either_incomplete", "days"], 1)
+        with self.assertRaises(ValueError):
+            block_intervals(samples, "A", "B", block_days=1)
+
+    def test_pair_direction_and_identity(self):
+        samples = build_samples(self.data, **self.options)
+        self.assertEqual(paired_summary(samples, "A", "B").loc["baseline", "mean_gap"], -6)
+        self.assertEqual(paired_summary(samples, "B", "A").loc["baseline", "mean_gap"], 6)
+        with self.assertRaises(ValueError):
+            paired_summary(samples, "A", "A")
+
+    def test_identical_calendars_have_zero_gap_change(self):
+        self.data["observed_count"], self.data["percent_coverage"] = 24, 100
+        samples = build_samples(self.data, **self.options)
+        ci = block_intervals(samples, "A", "B", block_days=1, draws=100)
+        self.assertEqual(ci.loc["change_in_gap"].tolist(), [0, 0, 0])
+
+    def test_block_intervals_preserve_nested_masks(self):
+        rows = pd.concat([self.data] * 3, ignore_index=True)
+        rows["date_local"] = pd.date_range("2026-01-01", periods=6).repeat(2)
+        self.options["end"] = "2026-01-06"
+        samples = build_samples(rows, **self.options)
+        ci = block_intervals(samples, "A", "B", block_days=2, draws=100)
+        self.assertEqual(ci.loc["change_in_gap"].tolist(), [4, 4, 4])
+        with self.assertRaises(ValueError):
+            block_intervals(samples, "A", "B", block_days=6)
