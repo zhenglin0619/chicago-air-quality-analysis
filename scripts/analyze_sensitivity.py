@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 from chicago_air_quality.sensitivity import (
-    block_intervals, build_samples, paired_summary, station_rankings,
+    block_intervals, build_samples, pair_correlations, paired_summary, peak_dates, station_rankings,
 )
 
 
@@ -26,6 +26,12 @@ def main():
     for size in (3, 7, 14):
         print(f"Exploratory 95% moving-block intervals ({size} days, 10000 draws, seed 42)")
         print(block_intervals(samples, args.left, args.right, block_days=size).round(4))
+
+    print("All station pairs (deltas relative to baseline)")
+    pairs = pair_correlations(samples).drop(columns=["sensor_a", "sensor_b"])
+    print(pairs.round(4).to_string(index=False))
+    print("Fixed-panel daily peaks in µg/m³")
+    print(peak_dates(samples).round(4).to_string(index=False))
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ import unittest
 import pandas as pd
 
 from chicago_air_quality.sensitivity import (
-    block_intervals, build_samples, paired_summary, station_rankings,
+    block_intervals, build_samples, pair_correlations, paired_summary, peak_dates, station_rankings,
 )
 
 
@@ -94,3 +94,43 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(ci.loc["change_in_gap"].tolist(), [4, 4, 4])
         with self.assertRaises(ValueError):
             block_intervals(samples, "A", "B", block_days=6)
+
+    def test_changes_do_not_bridge_excluded_dates(self):
+        rows = pd.concat([self.data] * 3, ignore_index=True)
+        rows["date_local"] = pd.date_range("2026-01-01", periods=6).repeat(2)
+        rows["pm25"] = [1, 2, 2, 4, 9, 1, 6, 2, 8, 6, 11, 12]
+        rows["observed_count"], rows["percent_coverage"] = 24, 100
+        rows.loc[4, ["observed_count", "percent_coverage"]] = [23, 96]
+        self.options["end"] = "2026-01-06"
+        result = pair_correlations(build_samples(rows, **self.options)).set_index("policy")
+        self.assertEqual(result.n_dates.tolist(), [6, 5, 5])
+        self.assertEqual(result.n_consecutive_changes.tolist(), [5, 3, 3])
+        self.assertAlmostEqual(result.loc["matched", "pearson_changes"], 1)
+        self.assertAlmostEqual(result.loc["matched", "delta_pearson_changes"],
+                               1 - result.loc["baseline", "pearson_changes"])
+
+    def test_pair_full_ignores_other_station_gaps(self):
+        third = self.data.iloc[[1, 3]].copy()
+        third["location_name"], third["sensor_id"] = "C", 3
+        self.options["stations"][3] = "C"
+        samples = build_samples(pd.concat([self.data, third]), **self.options)
+        result = pair_correlations(samples)
+        self.assertEqual(len(result), 9)
+        bc = result[result.sensor_a.eq(2)]
+        self.assertEqual(bc.n_dates.tolist(), [2, 2, 1])
+        self.assertAlmostEqual(bc.iloc[0].spearman_levels, 1)
+
+    def test_constant_and_empty_pairs_are_undefined(self):
+        self.data["pm25"] = 1
+        self.data.loc[2, ["observed_count", "percent_coverage"]] = [18, 75]
+        samples = build_samples(self.data, **self.options)
+        result = pair_correlations(samples)
+        self.assertTrue(result.pearson_levels.isna().all())
+        self.assertEqual(result.n_dates.tolist(), [2, 0, 0])
+        self.assertEqual(set(peak_dates(samples).policy), {"baseline"})
+
+    def test_peak_ties_and_excluded_maximum(self):
+        self.data["pm25"] = [0, 10, 4, 6]
+        result = peak_dates(build_samples(self.data, **self.options))
+        self.assertEqual(result[result.metric.eq("mean")].value.tolist(), [5, 5, 5])
+        self.assertEqual(result[result.metric.eq("range")].value.tolist(), [10, 2])

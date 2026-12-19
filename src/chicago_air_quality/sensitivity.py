@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from itertools import combinations
 
 import numpy as np
 import pandas as pd
@@ -155,3 +156,51 @@ def block_intervals(samples: CoverageSamples, left: str, right: str, *,
     low, high = np.quantile(estimates, [0.025, 0.975], axis=0)
     return pd.DataFrame({"estimate": [b, m, m - b], "lower": low, "upper": high},
                         index=["baseline_gap", "matched_gap", "change_in_gap"])
+
+
+def _pearson(pair: pd.DataFrame) -> float:
+    """Return NaN for insufficient or constant paired observations."""
+    if len(pair) < 2 or pair.nunique().min() < 2:
+        return np.nan
+    return float(pair.iloc[:, 0].corr(pair.iloc[:, 1]))
+
+
+def pair_correlations(samples: CoverageSamples) -> pd.DataFrame:
+    """Compare all unordered pairs without treating gaps as consecutive days."""
+    names = samples.baseline.groupby("sensor_id")["location_name"].first()
+    if len(names) < 2:
+        raise ValueError("At least two sensors are required")
+    dates = pd.DatetimeIndex(samples.baseline.date_local.unique()).sort_values()
+    rows = []
+    for policy, frame in (("baseline", samples.baseline), ("pair_full", samples.complete),
+                          ("matched", samples.matched)):
+        values = frame.pivot(index="date_local", columns="sensor_id", values="pm25")
+        # Restore the validated full calendar before differencing, including
+        # dates on which no station was retained.
+        values = values.reindex(index=dates, columns=names.index)
+        changes = values.diff()
+        for a, b in combinations(names.index, 2):
+            levels = values[[a, b]].dropna()
+            steps = changes[[a, b]].dropna()
+            rows.append(dict(policy=policy, sensor_a=a, sensor_b=b,
+                             station_a=names[a], station_b=names[b],
+                             n_dates=len(levels), n_consecutive_changes=len(steps),
+                             pearson_levels=_pearson(levels),
+                             spearman_levels=_pearson(levels.rank()),
+                             pearson_changes=_pearson(steps)))
+    result = pd.DataFrame(rows)
+    for metric in ("pearson_levels", "pearson_changes"):
+        base = result.groupby(["sensor_a", "sensor_b"])[metric].transform(lambda s: s.iloc[0])
+        result["delta_" + metric] = result[metric] - base
+    return result
+
+
+def peak_dates(samples: CoverageSamples) -> pd.DataFrame:
+    """All tied maxima for fixed-panel daily means and ranges, in µg/m³."""
+    rows = []
+    for policy, frame in (("baseline", samples.baseline), ("matched", samples.matched)):
+        daily = frame.groupby("date_local")["pm25"]
+        for metric, series in (("mean", daily.mean()), ("range", daily.max() - daily.min())):
+            for date, value in series[series.eq(series.max())].items():
+                rows.append(dict(policy=policy, metric=metric, date_local=date, value=value))
+    return pd.DataFrame(rows, columns=["policy", "metric", "date_local", "value"])
