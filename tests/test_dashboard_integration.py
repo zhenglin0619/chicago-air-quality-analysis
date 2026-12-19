@@ -1,6 +1,7 @@
 """Exercise the public Daily/Hourly entry point offline with synthetic hourly data."""
 
 import importlib.util
+import json
 import os
 import sqlite3
 import tempfile
@@ -84,6 +85,48 @@ class IntegratedDashboardTests(unittest.TestCase):
         return self.app(data_frequency='Hourly', hourly_source=source,
                         hourly_csv=str(self.csv), hourly_database=str(self.database), **state)
 
+    def test_study_intro_and_daily_fallback(self):
+        app = self.app(data_frequency="Hourly", hourly_source="CSV",
+                       hourly_csv=str(self.csv.parent / "missing.csv"))
+        self.assertTrue(any("Hourly PM2.5" in item.value for item in app.markdown))
+        self.assertTrue(any("five Chicago-area monitors" in item.label for item in app.expander))
+        app.button(key="back_to_daily").click().run()
+        self.assert_ok(app)
+        self.assertEqual(app.selectbox(key="data_frequency").value, "Daily")
+        self.assertTrue(any("Daily PM2.5" in item.value for item in app.markdown))
+        self.assertEqual(self.metric(app, "Station-days"), "450")
+
+    def test_shared_navigation_and_station_day_units(self):
+        daily = self.app()
+        hourly = self.hourly()
+        for app in (daily, hourly):
+            self.assertEqual([tab.label for tab in app.tabs],
+                             ["Trends", "Calendar", "Stations", "Events", "Quality & export"])
+        self.assertEqual(self.metric(daily, "Calendar days"), "90")
+        self.assertEqual(self.metric(hourly, "Station-days"), "3")
+        self.assertTrue(any("Calendar days with readings: 2" in item.value for item in hourly.caption))
+
+    def test_station_colors_and_rolling_legend(self):
+        def traces(app):
+            return json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+
+        daily = self.app()
+        colors = {t["name"]: t["line"]["color"] for t in traces(daily)}
+        self.assertEqual(len(traces(daily)), 5)
+        daily.checkbox(key="daily_moving").check().run()
+        self.assert_ok(daily)
+        self.assertEqual(len(traces(daily)), 10)
+        self.assertEqual(sum(t.get("showlegend", True) for t in traces(daily)), 5)
+        hourly = self.hourly()
+        self.assertEqual(hourly.selectbox(key="gallery").value, "24-hour mean profile")
+        for t in traces(hourly):
+            self.assertEqual(t["line"]["color"], colors[t["name"]])
+            self.assertFalse(t["connectgaps"])
+        hourly.multiselect[0].set_value(["ALSIP"]).run()
+        hourly.selectbox(key="gallery").set_value("Hourly line").run()
+        self.assert_ok(hourly)
+        self.assertEqual(traces(hourly)[0]["line"]["color"], colors["ALSIP"])
+
     def test_daily_coverage_filter_updates_station_days(self):
         app = self.app()
         self.assertEqual(self.metric(app, 'Station-days'), '450')
@@ -92,6 +135,34 @@ class IntegratedDashboardTests(unittest.TestCase):
         self.assert_ok(app)
 
         self.assertEqual(self.metric(app, 'Station-days'), '428')
+
+    def test_shared_dates_and_station_rank_changes(self):
+        app = self.app()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Highest daily average"), "28.18 µg/m³")
+        self.assertEqual(self.metric(app, "Peak date"), "Feb 15, 2026")
+        app.slider(key="daily_coverage").set_value(100).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Shared dates · ≥75%"), "90")
+        self.assertEqual(self.metric(app, "Shared dates · 100%"), "71")
+        self.assertEqual(self.metric(app, "Complete station-days"), "428")
+        ranks = next(t.value for t in app.dataframe if "Rank · ≥75%" in t.value.columns)
+        self.assertEqual(ranks["Rank · 100%"].tolist(), [1, 3, 2, 4, 5])
+        self.assertEqual(ranks["Station"].tolist()[1:3], ["CHI_COM", "CHI_SP"])
+        app.multiselect[0].set_value(["Cicero Liberty"]).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Shared dates · 100%"), "90")
+
+    def test_missing_selected_station_prevents_shared_event(self):
+        app = self.app()
+        day = datetime(2025, 12, 2).date()
+        app.slider[0].set_value((day, day))
+        app.slider(key="daily_coverage").set_value(100).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Shared dates · ≥75%"), "1")
+        self.assertEqual(self.metric(app, "Shared dates · 100%"), "0")
+        self.assertTrue(any("No date has readings" in item.value for item in app.info))
+        self.assertNotIn("Peak date", [item.label for item in app.metric])
 
     def test_daily_chart_gallery_and_single_station_selection(self):
         app = self.app()
@@ -117,10 +188,49 @@ class IntegratedDashboardTests(unittest.TestCase):
     def test_csv_hourly_gallery_and_station_with_no_valid_days(self):
         app = self.hourly()
         self.assertEqual(self.metric(app, 'Hourly values'), '70')
-        for chart in ('Date × hour heatmap', 'Weekday × hour heatmap', 'Calendar heatmap'):
+        for chart in app.selectbox(key="gallery").options:
             app.selectbox(key='gallery').set_value(chart).run()
             self.assert_ok(app)
         self.assertTrue(any('daily_mean_from_hours' in table.value.columns for table in app.dataframe))
+
+    def test_hourly_events_respect_gaps_and_ties(self):
+        app = self.hourly()
+        self.assertEqual(self.metric(app, "Fully reported hours"), "23")
+        self.assertEqual(self.metric(app, "Hours with all stations high"), "3")
+        self.assertEqual(self.metric(app, "Longest run"), "3 h")
+        app.slider(key="event_percentile").set_value(95).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Hours with all stations high"), "2")
+        app.multiselect[0].set_value(["ALSIP"]).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Fully reported hours"), "24")
+        self.assertTrue(any("No run has both" in item.value for item in app.info))
+
+    def test_hourly_events_keep_absent_station_in_denominator(self):
+        app = self.hourly()
+        day = datetime(2026, 2, 15).date()
+        next(w for w in app.date_input if w.label == "Date range").set_value((day, day)).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Fully reported hours"), "0")
+        self.assertTrue(any("No hour has readings" in item.value for item in app.info))
+
+    def test_hourly_quality_separates_absent_and_filtered_hours(self):
+        app = self.hourly()
+        self.assertEqual(self.metric(app, "Station-hour coverage"), "72.92%")
+        self.assertEqual(self.metric(app, "Missing station-hours"), "2")
+        self.assertEqual(self.metric(app, "Filtered station-hours"), "24")
+        next(w for w in app.checkbox if w.label == "Apply hourly quality checks").uncheck().run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Station-hour coverage"), "97.92%")
+        self.assertEqual(self.metric(app, "Missing station-hours"), "2")
+        self.assertEqual(self.metric(app, "Filtered station-hours"), "0")
+
+    def test_zero_threshold_still_requires_a_reading(self):
+        app = self.hourly()
+        next(w for w in app.slider if w.label.startswith("Min valid hours")).set_value(0).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Station-days"), "3")
+        self.assertEqual(self.metric(app, "Matched station-days"), "3")
 
     def test_sqlite_source_matches_csv_and_is_read_only(self):
         before = self.database.read_bytes()

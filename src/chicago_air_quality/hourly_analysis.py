@@ -187,9 +187,14 @@ def peak_summary(days: pd.DataFrame) -> pd.DataFrame:
 
 def high_hours(panel: HourlyPanel, quantile=.90) -> pd.DataFrame:
     """Use each sensor's empirical percentile across the observed study period."""
+    return flag_readings(panel.hours, quantile)
+
+
+def flag_readings(readings: pd.DataFrame, quantile=.90) -> pd.DataFrame:
+    """Flag observed readings before aligning sensors or counting runs."""
     if not 0 < quantile < 1:
         raise ValueError("Expected a quantile strictly between zero and one")
-    hours = panel.hours.sort_values(["sensor_id", "datetime_utc"]).copy()
+    hours = readings.sort_values(["sensor_id", "datetime_utc"]).copy()
     hours["threshold"] = hours.groupby("sensor_id").pm25.transform("quantile", q=quantile)
     hours["high"] = hours.pm25.ge(hours.threshold)
     return hours
@@ -201,7 +206,12 @@ def station_episodes(panel: HourlyPanel, quantile=.90) -> pd.DataFrame:
     Mark a boundary censored when its adjacent hour was not observed, including
     the study edges. Only runs with both neighbors observed have known lengths.
     """
-    hours = high_hours(panel, quantile)
+    return runs_from_flags(high_hours(panel, quantile))
+
+
+def runs_from_flags(flagged: pd.DataFrame) -> pd.DataFrame:
+    """Group the sorted output of flag_readings without crossing gaps."""
+    hours = flagged.copy()
     step = pd.Timedelta(hours=1)
     times = hours.groupby("sensor_id").datetime_utc
     hours["left_censored"] = times.diff().ne(step)
