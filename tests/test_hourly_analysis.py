@@ -8,7 +8,7 @@ import unittest
 
 import pandas as pd
 
-from chicago_air_quality.hourly_analysis import FIELDS, reconcile
+from chicago_air_quality.hourly_analysis import FIELDS, aligned_means, diurnal_profile, reconcile
 
 spec = importlib.util.spec_from_file_location(
     "loader", Path(__file__).resolve().parents[1] / "scripts/load_hourly_database.py")
@@ -81,3 +81,40 @@ class HourlyAnalysisTests(unittest.TestCase):
         self.rows[0] = self.rows[0][:-2] + ("api_flagged", "A")
         with self.assertRaisesRegex(ValueError, "valid hours"):
             self.audit()
+
+    def test_clock_profile_excludes_partial_hours_without_filling(self):
+        self.rows.pop(3)
+        self.daily.loc[0, ["observed_count", "percent_coverage"]] = [23, 96]
+        panel = self.audit()
+        profile = diurnal_profile(panel)
+        self.assertEqual(len(profile), 24)
+        self.assertEqual(profile.dates.sum(), 23)
+        self.assertEqual(profile.loc[3, "dates"], 0)
+        self.assertTrue(pd.isna(profile.loc[3, "mean_pm25"]))
+        self.assertEqual(profile.loc[4, "mean_pm25"], 1.5)
+        self.assertTrue(profile.full_mean.isna().all())
+        self.assertTrue(profile.without_max.isna().all())
+
+    def test_repeated_clock_hour_counts_once_per_date(self):
+        self.panel("2026-11-01")
+        panel = self.audit()
+        self.assertEqual(len(aligned_means(panel)), 25)
+        self.assertEqual(diurnal_profile(panel).loc[1, "full_dates"], 1)
+        self.panel("2026-03-08")
+        self.assertEqual(diurnal_profile(self.audit()).loc[2, "dates"], 0)
+
+    def test_profile_quantiles_and_removing_one_tied_maximum(self):
+        frames, records = [], []
+        for day, scale in [("2026-02-15", 1), ("2026-02-16", 3), ("2026-02-17", 3)]:
+            self.panel(day)
+            self.daily["pm25"] *= scale
+            frames.append(self.daily)
+            records.extend(r[:5] + (r[5] * scale,) + r[6:] for r in self.rows)
+        self.args["start"] = "2026-02-15"
+        self.daily, self.rows = pd.concat(frames, ignore_index=True), records
+        row = diurnal_profile(self.audit()).loc[9]
+        self.assertEqual(row.mean_pm25, 3.5)
+        self.assertEqual(row["median"], 4.5)
+        self.assertEqual(row.p90, 4.5)
+        self.assertEqual(row.without_max, 3.0)
+        self.assertEqual(row.full_mean, row.mean_pm25)

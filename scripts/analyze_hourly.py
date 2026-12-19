@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from chicago_air_quality.hourly_analysis import reconcile
+from chicago_air_quality.hourly_analysis import diurnal_profile, reconcile
 from load_hourly_database import parse_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +32,10 @@ def main():
     print(day.groupby("location_name").agg(hours=("usable_hours", "sum"),
                                            expected=("expected_count", "sum"),
                                            max_abs_error=("abs_error", "max")).round(6))
+
+    print("\nChicago local hour | equally weighted five-station means (µg/m³)")
+    print("full_mean uses complete dates only. without_max omits one maximum per hour.")
+    print(diurnal_profile(panel).round(3).to_string())
 
 
 if __name__ == "__main__":

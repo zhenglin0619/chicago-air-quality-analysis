@@ -65,3 +65,40 @@ def reconcile(rows, daily, *, stations, start, end) -> HourlyPanel:
     aligned = len(calendar) - missing.get_level_values("datetime_utc").nunique()
     return HourlyPanel(hours.sort_values(["sensor_id", "datetime_utc"]).reset_index(drop=True),
                        comparison, missing, aligned)
+
+
+def aligned_means(panel: HourlyPanel) -> pd.DataFrame:
+    """One equally weighted network mean per fully observed UTC hour."""
+    hours = panel.hours
+    wide = hours.pivot(index="datetime_utc", columns="sensor_id", values="pm25")
+    values = wide.dropna().mean(axis=1).rename("pm25").to_frame()
+    local = values.index.tz_convert("America/Chicago")
+    values["date_local"] = local.tz_localize(None).normalize()
+    values["hour_local"] = local.hour
+    days = panel.comparison
+    full = days.usable_hours.eq(days.expected_count).groupby(days.date_local).all()
+    values["complete_day"] = values.date_local.isin(full.index[full])
+    return values
+
+
+def diurnal_profile(panel: HourlyPanel) -> pd.DataFrame:
+    """Summarize network means by Chicago clock hour, weighting each date equally.
+
+    Average repeated fall-back hours within a date before summarizing dates.
+    Leave unobserved hours empty. The last column drops the highest network
+    value separately in each hour, so it does not describe a common calendar.
+    """
+    aligned = aligned_means(panel)
+    cells = aligned.groupby(["date_local", "hour_local"]).pm25.mean().reset_index()
+    complete = cells.date_local.isin(aligned.loc[aligned.complete_day, "date_local"])
+    group = cells.groupby("hour_local").pm25
+    result = group.agg(dates="size", mean_pm25="mean", median="median")
+    result["p90"] = group.quantile(.90)
+    full = cells.loc[complete].groupby("hour_local").pm25
+    result["full_dates"] = full.size()
+    result["full_mean"] = full.mean()
+    result["without_max"] = (group.sum() - group.max()) / (group.size() - 1).replace(0, float("nan"))
+    result = result.reindex(range(24))
+    counts = ["dates", "full_dates"]
+    result[counts] = result[counts].fillna(0).astype(int)
+    return result
