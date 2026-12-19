@@ -5,7 +5,8 @@ import unittest
 import pandas as pd
 
 from chicago_air_quality.sensitivity import (
-    block_intervals, build_samples, pair_correlations, paired_summary, peak_dates, station_rankings,
+    block_intervals, build_samples, lag_diagnostics, pair_correlations,
+    paired_summary, peak_dates, station_rankings,
 )
 
 
@@ -134,3 +135,24 @@ class CoverageTests(unittest.TestCase):
         result = peak_dates(build_samples(self.data, **self.options))
         self.assertEqual(result[result.metric.eq("mean")].value.tolist(), [5, 5, 5])
         self.assertEqual(result[result.metric.eq("range")].value.tolist(), [10, 2])
+
+    def test_lags_preserve_calendar_distance(self):
+        rows = pd.concat([self.data] * 3, ignore_index=True)
+        rows["date_local"] = pd.date_range("2026-01-01", periods=6).repeat(2)
+        rows["pm25"] = [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0]
+        self.options["end"] = "2026-01-06"
+        samples = build_samples(rows, **self.options)
+        result = lag_diagnostics(samples, "A", "B", lags=(1, 2, 6))
+        self.assertEqual(result.baseline_gap_n.tolist(), [5, 4, 0])
+        self.assertEqual(result.matched_gap_n.tolist(), [0, 2, 0])
+        self.assertTrue(pd.isna(result.matched_gap_r.iloc[0]))
+        self.assertAlmostEqual(result.matched_gap_r.iloc[1], 1)
+        self.assertAlmostEqual(result.retained_r.iloc[0], -1)
+
+    def test_constant_retention_and_invalid_lags(self):
+        self.data["observed_count"], self.data["percent_coverage"] = 24, 100
+        samples = build_samples(self.data, **self.options)
+        self.assertTrue(lag_diagnostics(samples, "A", "B").retained_r.isna().all())
+        for lag in (0, -1, 1.5, True):
+            with self.subTest(lag=lag), self.assertRaises(ValueError):
+                lag_diagnostics(samples, "A", "B", lags=(lag,))

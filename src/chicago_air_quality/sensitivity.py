@@ -204,3 +204,31 @@ def peak_dates(samples: CoverageSamples) -> pd.DataFrame:
             for date, value in series[series.eq(series.max())].items():
                 rows.append(dict(policy=policy, metric=metric, date_local=date, value=value))
     return pd.DataFrame(rows, columns=["policy", "metric", "date_local", "value"])
+
+
+def lag_diagnostics(samples: CoverageSamples, left: str, right: str,
+                    lags=(1, 2, 3, 7, 14)) -> pd.DataFrame:
+    """Pearson correlations at calendar lags, using observed endpoints only.
+
+    The matched gap stays on the original calendar. The retention indicator
+    describes clustering of the dates selected by the all-station rule.
+    """
+    pair = _daily_pair(samples, left, right)
+    series = {
+        "panel_mean": samples.baseline.groupby("date_local")["pm25"].mean(),
+        "baseline_gap": pair.gap,
+        "matched_gap": pair.gap.where(pair.matched),
+        "retained": pair.matched.astype(float),
+    }
+    rows = []
+    for lag in lags:
+        if isinstance(lag, bool) or not isinstance(lag, (int, np.integer)) or lag < 1:
+            raise ValueError("Expected positive integer calendar lags")
+        row = {"lag_days": lag}
+        for name, values in series.items():
+            endpoints = pd.concat([values, values.shift(int(lag))], axis=1).dropna()
+            row[name + "_r"] = _pearson(endpoints)
+            if name in ("baseline_gap", "matched_gap"):
+                row[name + "_n"] = len(endpoints)
+        rows.append(row)
+    return pd.DataFrame(rows)
