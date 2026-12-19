@@ -335,25 +335,52 @@ retained for reproducibility rather than a second manually maintained narrative.
 The current `docs/results/winter_75_final/` snapshot contains all seven figures in
 PNG and SVG, the report, CSVs and verification evidence. Its publication
 comparison records a fresh source replay and numerical agreement with the
-historical snapshot. The original five-PNG `docs/results/winter_75/` directory
-and older reproduction records are preserved. Ordinary reruns use new ignored
-working directories; they do not overwrite either published snapshot.
+historical snapshot. The [original five-figure snapshot](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75)
+is archived in the v1.0.0 release. Ordinary reruns write to ignored local
+working directories to preserve the published results.
 
 ## Automated checks
 
-The **Offline checks** GitHub Actions workflow builds the Docker image and runs
-all repository tests on pull requests targeting `develop` or `main`, and pushes
-to either branch. It can also be started manually from the Actions tab.
-The build downloads dependencies; the test container has networking disabled,
-an empty API key, and read-only sample/test mounts. No repository secrets are
-required. A failed build or test fails the check. Review its result before merging;
-requiring the check through branch protection is a separate repository setting.
+The project uses GitHub Actions to validate reproducibility, data quality,
+dashboard functionality, and pipeline execution.
 
-The **Airflow DAG check** workflow runs on the same events. It builds
-`Dockerfile.airflow`, confirms that `pm25_pipeline` imports with all eight tasks,
-runs the whole DAG on the saved snapshot with networking disabled, and fails
-unless every step succeeds with 450 analysis-ready rows.
+Both workflows run on pull requests and pushes targeting `main` or `develop`.
+They can also be triggered manually.
 
+### Offline checks
+
+The workflow builds Docker images and executes two test stages:
+
+| Stage | Coverage |
+| --- | --- |
+| Core tests | Data collection, validation, database loading, cleaning, completeness, and analysis |
+| Dashboard tests | Daily and hourly views, interactive filters, data sources, and error handling |
+
+Test containers run with networking disabled, an empty API key, and
+read-only mounts for committed test inputs.
+
+The dashboard stage sets `REQUIRE_DASHBOARD_TESTS=1` to prevent missing
+dependencies, application files, or required daily exports from silently
+skipping integration tests.
+
+### Airflow DAG validation
+
+The workflow builds the Airflow image and validates the complete
+`pm25_pipeline` DAG against the saved OpenAQ snapshot.
+
+It verifies that:
+
+- All eight tasks are registered.
+- The pipeline completes successfully without live API access.
+- The final analysis-ready dataset contains 450 station-days.
+
+### Run the full test suite locally
+
+With the project and dashboard dependencies installed, run:
+
+```bash
+REQUIRE_DASHBOARD_TESTS=1 python -m unittest discover -s tests -v
+```
 
 ## Local Python development
 

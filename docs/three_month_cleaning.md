@@ -1,113 +1,152 @@
-# Three-month cleaning and independent validation
+# Winter PM2.5 Data Preparation and Validation
 
-This change prepares the five-station, 90-day dataset for later analysis. It
-includes a checksummed API snapshot, a bounded collector, SQL quality decisions,
-independent Python verification and offline reproduction instructions. PR #5's
-exact completeness implementation was run separately; it is not merged or copied
-into the project scripts. No exploratory analysis or DAG is implemented.
+This document describes the collection, cleaning, and independent
+validation of daily PM2.5 observations across five Chicago-area
+monitoring stations.
 
-## Agreed scope and team references
+The pipeline preserves original API responses, applies SQL-based
+quality rules, and independently verifies the resulting decisions
+using Python.
 
-- Selected scope: **December 1, 2025 through February 28, 2026**, inclusive
-  Chicago local dates: 90 days.
-- Sensors: CHI_COM (2933), ALSIP (2070), CHI_SP (2934), Cicero Liberty (3277),
-  and SCHILPRK (2087664). Metadata, location membership, units, coordinates and
-  sensor-specific bounds were checked against fresh API responses.
-- This matches the winter candidate and five-station set proposed in
-  [PR #2](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/2).
-- Completeness was checked with the implementation from
-  [PR #5](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/5),
-  commit `de99b286805bf5ff22b5d188b92638be60e10946`.
+## 1. Study Scope
 
-PR #5 does not itself select a final period. It requires explicit sensors/dates,
-includes absent sensors and months in the denominator, rejects duplicates and
-out-of-scope records, and separates coverage attainment from scientific validity.
-These distinctions are preserved here.
+| Attribute | Description |
+| --- | --- |
+| Data source | AirNow observations accessed through OpenAQ |
+| Pollutant | PM2.5 |
+| Measurement unit | µg/m³ |
+| Study period | December 1, 2025 – February 28, 2026 |
+| Timezone | America/Chicago |
+| Monitoring stations | 5 |
+| Calendar days | 90 |
+| Expected station-days | 450 |
+| Observed station-days | 450 |
+| Missing station-days | 0 |
 
-## Policy choice and rationale
+Station metadata, sensor identifiers, measurement units, coordinates,
+and time boundaries are checked against the saved API responses.
 
-The primary run uses the teammate's **75% coverage threshold**, plus the independent
-concentration, flag, interval, local-time, metadata and source checks described in
-[the cleaning policy](data_cleaning.md). A separate 100% run was also evaluated;
-neither overwrites the other.
+See the [source snapshot](../data/samples/2025-12-01_2026-02-28/README.md)
+for station details and data provenance.
 
-The rule implementation retains the historical version name `pilot-conservative-v1`.
-The explicit run scope is now 90 days and five sensors; that version name does not
-limit the run to seven days. The seven-day demonstration remains unchanged.
+## 2. Data Quality Framework
 
-The 75% run retains all 450 observations. The 100% run retains 428 and excludes 22
-solely for partial coverage. Of those 22, 21 have 23/24 reported observations and
-one has 22/24. Their API coverage percentages are rounded to 96% and 92% respectively.
-Other implemented quality checks passed. We therefore recommend retaining these
-near-complete days under the existing team threshold rather than requiring 100%
-for this dataset. The decision is based on coverage and quality, not pollution
-trends, correlations or preferred research findings. No exploratory analysis was run.
+The pipeline evaluates each station-day against multiple quality
+criteria before including it in the analysis.
 
-This is not a claim that 75% is universally optimal. No observations in this run
-have reported coverage between 75% and 92%, so it cannot establish the adequacy of
-that lower interval. Hourly completeness and daily record availability remain
-different quantities. Partial-coverage metadata remains available for later
-sensitivity work; acceptance does not mean all hourly observations are present.
+| Validation | Purpose |
+| --- | --- |
+| Sensor identity | Verify the relationship between sensors and monitoring stations |
+| Duplicate detection | Enforce unique sensor-date combinations |
+| Measurement validity | Identify missing, non-finite, or negative concentrations |
+| Unit consistency | Verify that measurements use µg/m³ |
+| Temporal integrity | Validate local dates, time boundaries, and observation intervals |
+| Source flags | Identify observations requiring additional review |
+| Coverage | Evaluate the proportion of expected observations available |
+| Source reconciliation | Compare processed records against original API responses |
 
-## Verified results
+The cleaning process preserves original measurements and records
+quality decisions separately from source data.
 
-| Station | Dates present | Missing dates | Accepted at 75% | Accepted at 100% |
+The underlying rule version is `pilot-conservative-v1`. Its scope
+is configurable independently of the original seven-day pilot.
+
+See the [cleaning methodology](data_cleaning.md) for detailed
+implementation rules.
+
+## 3. Coverage Policy
+
+The primary analysis requires at least **75% reported coverage**
+alongside all other quality checks.
+
+A separate **100% coverage policy** provides a stricter comparison.
+
+| Metric | Minimum 75% | Minimum 100% |
+| --- | ---: | ---: |
+| Total station-days | 450 | 450 |
+| Accepted observations | 450 | 428 |
+| Excluded observations | 0 | 22 |
+| Average station completeness | 100.0% | 95.1% |
+| Lowest station completeness | 100.0% | 91.1% |
+
+Among the 22 partial-coverage station-days:
+
+- 21 contain 23 of 24 expected hourly observations.
+- One contains 22 of 24 expected hourly observations.
+- The minimum reported coverage is 92%.
+- All remaining quality checks pass.
+
+The primary policy retains these near-complete observations without
+imputing missing values.
+
+The observed data contain no records with reported coverage between
+75% and 92%. Consequently, this comparison cannot establish the
+suitability of the threshold for substantially less complete data.
+
+## 4. Station-Level Results
+
+| Station | Sensor ID | Dates Present | Accepted at 75% | Accepted at 100% |
 | --- | ---: | ---: | ---: | ---: |
-| CHI_COM | 90 | 0 | 90 | 82 |
-| ALSIP | 90 | 0 | 90 | 83 |
-| CHI_SP | 90 | 0 | 90 | 86 |
-| Cicero Liberty | 90 | 0 | 90 | 90 |
-| SCHILPRK | 90 | 0 | 90 | 87 |
-| Total | 450 | 0 | 450 | 428 |
+| CHI_COM | 2933 | 90 | 90 | 82 |
+| ALSIP | 2070 | 90 | 90 | 83 |
+| CHI_SP | 2934 | 90 | 90 | 86 |
+| Cicero Liberty | 3277 | 90 | 90 | 90 |
+| SCHILPRK | 2087664 | 90 | 90 | 87 |
+| **Total** | | **450** | **450** | **428** |
 
-There are no duplicate sensor/date keys, missing concentrations, negative daily
-concentrations, unknown/source flags, inconsistent units, or unresolved quality
-review cases under the implemented checks. This winter period has no DST switch.
-All original concentrations were preserved. Cleaning did not require inventing
-replacements or forcing records to be removed.
+All five stations contain observations for every calendar date.
+The difference between the two policies results entirely from
+partial hourly coverage.
 
-PR #5 reports 100% of days meeting the 75% threshold in each station/month.
-At a 100% threshold, its three-month worst-station score is 91.1% and average
-95.1%, consistent with 82/90 at CHI_COM and 428/450 overall. All 30
-sensor-month-threshold cells were independently reconciled to the source CSV.
+No duplicate sensor-date combinations, missing concentrations,
+negative daily concentrations, inconsistent units, or unresolved
+source flags were identified in the winter snapshot.
 
-Both cleaning runs passed SQL versus independently implemented Python decisions
-and all 450 raw-response checks. Their source tables remained unchanged; repeat
-runs produced identical CSV bytes. Offline collection replay reproduced both
-measurement CSV layouts, selected metadata, validation JSON and request provenance
-byte-for-byte. The repository suite includes a full 450-record offline integration
-test in addition to the 40 existing tests. The five tests from PR #5 also passed
-during the separate completeness comparison.
-See [machine-readable results](three_month_validation.json).
+## 5. Independent Verification
 
-As a separate omission check, the unmodified PR #2 script was rerun with its
-original two-year defaults. It downloaded 3,536 records; the selected winter
-subset contained exactly 450. All 11 exported fields matched the earlier
-three-month download, and the primary cleaned keys/values matched too. See
-[comparison results](pr2_download_comparison.json). The complete two-year download
-remains local; only the selected three-month evidence is committed.
+The pipeline validates data quality decisions through independent
+SQL and Python implementations.
 
-## Committed evidence and generated files
+The recorded validation establishes that:
 
-- Evidence: `data/samples/2025-12-01_2026-02-28/` (15 original API
-  responses, request hashes, metadata and two CSV export layouts).
-- Database: `data/database/three_month_2025-12_2026-02.sqlite3`.
-- Primary cleaned CSV:
-  `data/cleaning/three_month/a118477d77a28f00e719c91db1975a0e4e847a15ecf45f0822b22853f408b97c/analysis_ready.csv`.
-- Strict comparison CSV:
-  `data/cleaning/three_month/6f516a2e0d6b0059c8254c47dc38aaf669d839b87a66a57c61f94c1d44dbc50a/analysis_ready.csv`.
-- Each output directory also has all-record quality dispositions and verification JSON.
-- PR #5 outputs: `data/cleaning/three_month/pr5_75/` and `pr5_100/`.
-- Local reference code: `data/raw/pr5_reference/`, with the recorded source commit.
+- All 450 SQL quality decisions match the independent Python checks
+  under each coverage policy.
+- All 450 observations reconcile with the original API responses.
+- Cleaning preserves the original database source tables.
+- Repeated cleaning runs produce identical CSV outputs.
+- Offline replay reproduces the measurement exports and station metadata.
 
-The 450-record source snapshot is committed with byte preservation. Generated
-databases, cleaned CSVs, live downloads and local PR reference copies remain
-ignored. Recreate them with the commands below; no binary database is needed in Git.
-CSV files use UTF-8. In Excel, import them using UTF-8 so the unit `µg/m³`
-displays correctly; do not save a re-encoded copy over the checksummed evidence.
-Widen date columns if the spreadsheet application displays `####`.
+A separate historical comparison against a two-year collection of
+3,536 observations confirmed that the selected winter subset contained
+the same 450 observations across all 11 exported measurement fields.
 
-## Reproduce in PowerShell
+See the [machine-readable validation record](validation/three_month_validation.json)
+and [historical comparison](https://github.com/zhenglin0619/chicago-air-quality-analysis/blob/v1.0.0/docs/pr2_download_comparison.json).
+
+## 6. Data Storage and Reproducibility
+
+| Location | Purpose | Version Control |
+| --- | --- | --- |
+| `data/samples/2025-12-01_2026-02-28/` | Source evidence and normalized observations | Tracked |
+| `data/raw/` | Regenerated measurement exports and live downloads | Ignored |
+| `data/database/` | Local SQLite databases | Ignored |
+| `data/cleaning/` | Quality decisions and analysis-ready exports | Ignored |
+| `data/analysis/` | Generated analytical outputs | Ignored |
+| `docs/results/winter_75_final/` | Verified published results | Tracked |
+
+The committed snapshot contains 15 original API responses, request
+hashes, collection metadata, station metadata, normalized observations,
+and validation diagnostics.
+
+The additional `daily_measurements.csv` export is regenerated on demand
+through the offline replay workflow.
+
+CSV files use UTF-8 encoding. Source evidence should remain unchanged
+to preserve checksum verification.
+
+## 7. Reproduce the Cleaning Pipeline
+
+The following examples use PowerShell and Docker Desktop.
 
 Run from the project directory with Docker Desktop running. The committed
 snapshot makes the following import and cleaning steps fully offline, without an
@@ -134,20 +173,38 @@ To make a fresh live collection, use your own key and a new output directory:
 docker run --rm --env-file .env -v "${PWD}/data:/app/data" chicago-air-quality python scripts/collect_three_months.py --start 2025-12-01 --end 2026-02-28 --sensors 2933 2070 2934 3277 2087664 --output-dir data/raw/three_month_validation/new_run
 ```
 
-To reproduce PR #5's comparison, retrieve its pinned source without merging it:
+## 8. Reproduce the Completeness Check
+
+The completeness check uses a measurement export generated
+from the saved API responses. This export is created on demand
+and does not need to be stored separately in version control.
+
+### 1. Regenerate measurement exports
+
+From the repository root, run the following command with a fresh
+output directory:
 
 ```powershell
-git fetch origin fix/completeness-and-fetch-safety
-New-Item -ItemType Directory -Force data/raw/pr5_reference | Out-Null
-git archive --format=tar --output=data/raw/pr5_reference/source.tar de99b286805bf5ff22b5d188b92638be60e10946 scripts/check_completeness.py
-tar -xf data/raw/pr5_reference/source.tar -C data/raw/pr5_reference
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/collect_three_months.py --start 2025-12-01 --end 2026-02-28 --sensors 2933 2070 2934 3277 2087664 --replay data/samples/2025-12-01_2026-02-28 --output-dir data/raw/winter_replay
 ```
+
+### 2. Run the completeness check
 
 ```powershell
-docker run --rm --network none -v "${PWD}/data:/app/data" -v "${PWD}/data/raw/pr5_reference/scripts/check_completeness.py:/app/scripts/check_completeness.py:ro" chicago-air-quality python scripts/check_completeness.py --input data/samples/2025-12-01_2026-02-28/daily_measurements.csv --stations data/samples/2025-12-01_2026-02-28/selected_stations.csv --sensors 2933 2070 2934 3277 2087664 --date-from 2025-12-01 --date-to 2026-02-28 --min-coverage 75 --output-dir data/cleaning/three_month/pr5_75
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/check_completeness.py --input data/raw/winter_replay/daily_measurements.csv --stations data/raw/winter_replay/selected_stations.csv --sensors 2933 2070 2934 3277 2087664 --date-from 2025-12-01 --date-to 2026-02-28 --min-coverage 75 --output-dir data/cleaning/winter_completeness_75
 ```
 
-The primary threshold follows the team's existing completeness convention, but
-formal team agreement on the final scientific quality policy remains separate.
-Further changes in scope or quality policy should be reviewed with the team.
-No DAG, statistical analysis, figures or slides are included in this work.
+For a stricter comparison, repeat the second command with
+`--min-coverage 100` and a separate output directory.
+
+Both commands operate offline using the saved source evidence.
+Generated outputs remain in Git-ignored working directories.
+
+## 9. Related Documentation
+
+- [Project Architecture](architecture.md)
+- [Data Dictionary](data_dictionary.md)
+- [Database Loading](database_loading.md)
+- [Analysis Methods](basic_analysis.md)
+- [Analysis Findings](analysis_insights.md)
+- [Full Reproduction Guide](running.md)

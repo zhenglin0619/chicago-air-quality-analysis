@@ -121,16 +121,12 @@ This is an offline source replay, not a new live fetch or a fresh Docker/Airflow
 run. The earlier 47-test and Docker reproduction evidence remains in the
 [historical review](analysis_review.md).
 
-We retain 22 near-complete days (21 with 23/24 observations, one with 22/24).
+We retain 22 partial-coverage station-days, including 21 with 23 of 24
+hourly observations and one with 22 of 24.
 Acceptance does not mean all hours were observed or that instruments are error-free.
 Sensitivity of these findings to the separate 100% policy has not been evaluated.
 Five monitors and one winter cannot establish citywide, annual or causal conclusions;
 450 station-days are only 90 aligned dates. PM2.5 concentrations are not AQI values.
-
-**Readiness:** the agreed descriptive questions now have evidence, figures and
-checks. See the [project implementation status](../README.md#implementation-status)
-for current DAG and presentation readiness; this is not a claim that the whole
-final project is complete.
 
 ## Read or reproduce
 

@@ -75,8 +75,18 @@ that a common three-month interval will have adequate coverage.
 
 ## Reproduction and provenance
 
-See the [root README](../../../README.md#validate-a-seven-day-pm25-sample) for
-Docker live-run, offline replay, and test commands. Rebuild the image first.
+See the [reproduction guide](../../../docs/running.md) for environment
+setup and testing instructions.
+
+To regenerate the seven-day pilot offline, run the following command
+from the repository root using a fresh output directory:
+
+```bash
+python scripts/validate_sample.py \
+  --replay data/samples/2026-11-01_2026-11-07 \
+  --output-dir data/raw/pilot_replay
+```
+
 The committed snapshot includes nine original response files, their request
 parameters/retrieval times/SHA-256 hashes, the input selection, and derived CSV
 and JSON files. No API key, request authentication header, or `.env` is included.

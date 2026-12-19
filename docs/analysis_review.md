@@ -9,13 +9,15 @@ Historical Docker runs, test counts and figure hashes below remain historical ev
 
 For the findings and figures, start with [winter insights](analysis_insights.md).
 
-The exploratory analysis is complete for the agreed five-monitor, three-month,
-75%-policy scope. It connects the existing README questions to quantitative
-results, five figures, independently checked source data and a reproducible
-workflow. This is an assessment of the scoped descriptive analysis, not a claim
-that the entire course final project is complete or that measurement accuracy is
-guaranteed. DAG integration and the final presentation remain separate work. No additional modeling is needed to answer the current
-descriptive questions.
+This review evaluates the original five-figure analysis of five monitoring
+stations over 90 winter days using a 75% minimum coverage threshold.
+
+The review covers statistical calculations, source data verification,
+interpretation, and reproducibility. Instrument calibration and measurement
+accuracy are outside the scope of these checks.
+
+The [current seven-figure analysis](results/winter_75_final/) extends the
+original visualizations while preserving the verified numerical findings.
 
 | Question | Evidence and result | Limit |
 | --- | --- | --- |
@@ -102,7 +104,7 @@ claimed byte-identical because rendering metadata/identifiers can vary.
 Both measurement exports, station metadata, requests and validation JSON from
 snapshot replay match the committed versions byte-for-byte.
 
-Machine-readable evidence: [analysis_reproduction.json](analysis_reproduction.json).
+Machine-readable evidence: [analysis_reproduction.json](validation/analysis_reproduction.json).
 The obsolete three-figure validation file has been removed; the final five-figure
 reproduction evidence above is the retained historical record.
 
@@ -116,7 +118,7 @@ checkout.
 
 The maintained findings and current result snapshot are available in
 [analysis_insights.md](analysis_insights.md) and [results/winter_75_final](results/winter_75_final/).
-The historical snapshot remains in [results/winter_75](results/winter_75/).
+The [historical snapshot](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75) is available in the v1.0.0 release.
 The JSON reproduction record retains original environment details and hashes;
 local paths and publication notes in that record are historical context, not
 current setup instructions.
