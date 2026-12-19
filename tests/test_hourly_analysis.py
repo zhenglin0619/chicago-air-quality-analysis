@@ -8,7 +8,10 @@ import unittest
 
 import pandas as pd
 
-from chicago_air_quality.hourly_analysis import FIELDS, aligned_means, daily_windows, diurnal_profile, reconcile, weekday_contrasts
+from chicago_air_quality.hourly_analysis import (
+    FIELDS, aligned_means, daily_windows, diurnal_profile, peak_summary,
+    reconcile, station_day_peaks, weekday_contrasts,
+)
 
 spec = importlib.util.spec_from_file_location(
     "loader", Path(__file__).resolve().parents[1] / "scripts/load_hourly_database.py")
@@ -155,3 +158,30 @@ class HourlyAnalysisTests(unittest.TestCase):
         pd.testing.assert_frame_equal(result, weekday_contrasts(days.iloc[::-1], draws=500))
         with self.assertRaisesRegex(ValueError, "two weeks"):
             weekday_contrasts(days.iloc[:3])
+
+    def test_peaks_use_unrounded_means_and_count_dates_once(self):
+        self.rows = [r[:5] + (2.0 if r[4] < 12 else 0.0,) + r[6:] for r in self.rows]
+        self.daily["pm25"] = 1.04
+        days = station_day_peaks(self.audit())
+        self.assertEqual(days.peak_gap.tolist(), [1, 1])
+        summary = peak_summary(days)
+        self.assertEqual(summary.loc["complete", "n_ge_2x"], 2)
+        self.assertEqual(summary.loc["complete", "dates_ge_2x"], 1)
+        self.assertEqual(summary.loc["partial", "station_days"], 0)
+
+    def test_zero_mean_does_not_create_a_ratio(self):
+        self.rows = [r[:5] + (0.0,) + r[6:] for r in self.rows]
+        self.daily["pm25"] = 0
+        days = station_day_peaks(self.audit())
+        self.assertTrue(days.peak_ratio.isna().all())
+        self.assertEqual(peak_summary(days).loc["all", "defined_ratios"], 0)
+
+    def test_partial_day_not_mixed_into_complete_peaks(self):
+        self.rows.pop(0)
+        self.daily.loc[0, ["observed_count", "percent_coverage"]] = [23, 96]
+        self.rows[0] = self.rows[0][:5] + (24.0,) + self.rows[0][6:]
+        self.daily.loc[0, "pm25"] = 2
+        summary = peak_summary(station_day_peaks(self.audit()))
+        self.assertEqual(summary.loc["partial", "n_ge_3x"], 1)
+        self.assertEqual(summary.loc["complete", "n_ge_3x"], 0)
+        self.assertEqual(summary.loc["partial", "median_gap"], 22)

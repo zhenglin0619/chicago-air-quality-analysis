@@ -153,3 +153,32 @@ def weekday_contrasts(days: pd.DataFrame, *, draws=10000, seed=42) -> pd.DataFra
                          difference=means[0] - means[1], lower=low, upper=high,
                          omit_week_min=contrasts.min(), omit_week_max=contrasts.max())
     return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def station_day_peaks(panel: HourlyPanel) -> pd.DataFrame:
+    """Compare the observed maximum and mean of exactly the same hourly values.
+
+    Partial days may miss the true maximum. A zero mean has no defined ratio.
+    """
+    days = panel.comparison[KEY + ["location_name", "usable_hours", "expected_count",
+                                   "hourly_mean", "hourly_peak"]].copy()
+    days["complete"] = days.usable_hours.eq(days.expected_count)
+    days["peak_gap"] = days.hourly_peak - days.hourly_mean
+    days["peak_ratio"] = days.hourly_peak / days.hourly_mean.where(days.hourly_mean > 0)
+    return days
+
+
+def peak_summary(days: pd.DataFrame) -> pd.DataFrame:
+    """Count station-days and distinct dates separately. Cutoffs are descriptive."""
+    rows = {}
+    for name, group in (("complete", days.loc[days.complete]),
+                        ("partial", days.loc[~days.complete]), ("all", days)):
+        twice = group.peak_ratio.ge(2)
+        rows[name] = dict(
+            station_days=len(group), dates=group.date_local.nunique(),
+            median_gap=group.peak_gap.median(), p90_gap=group.peak_gap.quantile(.9),
+            median_ratio=group.peak_ratio.dropna().median(), defined_ratios=group.peak_ratio.count(),
+            n_ge_2x=twice.sum(), dates_ge_2x=group.loc[twice, "date_local"].nunique(),
+            n_ge_3x=group.peak_ratio.ge(3).sum(),
+        )
+    return pd.DataFrame.from_dict(rows, orient="index")

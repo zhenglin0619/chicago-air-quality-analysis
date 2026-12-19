@@ -5,7 +5,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from chicago_air_quality.hourly_analysis import daily_windows, diurnal_profile, reconcile, weekday_contrasts
+from chicago_air_quality.hourly_analysis import (
+    daily_windows, diurnal_profile, peak_summary,
+    reconcile, station_day_peaks, weekday_contrasts,
+)
 from load_hourly_database import parse_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +49,17 @@ def main():
         print(label)
         print(summary.rename(index={False: "Mon-Fri", True: "Sat-Sun"}).round(3).to_string())
         print(weekday_contrasts(days).round(3).to_string())
+
+    peaks = station_day_peaks(panel)
+    print("\nObserved hourly peak vs. same-day mean from hours (gaps in µg/m³)")
+    print(peak_summary(peaks).round(3).to_string())
+    complete = peaks.loc[peaks.complete]
+    columns = ["location_name", "date_local", "hourly_mean", "hourly_peak",
+               "peak_gap", "peak_ratio"]
+    for metric in ("peak_gap", "peak_ratio"):
+        print(f"Largest {metric} on complete station-days (including ties)")
+        winners = complete.loc[complete[metric].eq(complete[metric].max()), columns]
+        print(winners.round(3).to_string(index=False) if len(winners) else "No eligible values")
 
 
 if __name__ == "__main__":
