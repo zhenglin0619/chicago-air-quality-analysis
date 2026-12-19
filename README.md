@@ -19,16 +19,17 @@ through automated ingestion, statistical analysis, and interactive visualization
 [Quick Start](#quick-start) ·
 [Documentation](docs/README.md)
 
----
-
 ## Overview
 
 **How much does air quality vary across Chicago, and do monitoring
 stations experience pollution events at the same time?**
 
+PM2.5 refers to fine airborne particles measuring approximately
+2.5 micrometers or less in diameter.
+
 This project analyzes **10,777 hourly measurements** and **450 daily
-observations** across five monitoring stations during the winter of
-2025–2026.
+observations** across [five Chicago-area monitoring stations](#monitoring-stations)
+during the winter of 2025–2026.
 
 An automated pipeline integrates OpenAQ data ingestion, SQLite storage,
 independent data quality validation, and interactive visualization.
@@ -47,9 +48,16 @@ Hourly exploration requires separately prepared data.
 
 ![Daily PM2.5 concentrations across five Chicago-area monitoring stations](docs/results/winter_75_final/daily_timeseries.png)
 
-The five monitors exhibit closely synchronized daily fluctuations despite
-differences in their average concentration levels. These patterns motivate
-further investigation into regional and local influences on air quality.
+### How sensitive are station rankings to missing hours?
+
+Requiring full coverage at all five monitors retained **71 of 90 days**.
+SCHILPRK and ALSIP stayed highest and lowest. CHI_SP and CHI_COM switched
+places, although the uncertainty intervals for their mean gap included
+zero under both rules.
+
+![CHI_SP and CHI_COM switch ranks on complete dates. The difference in their mean gaps is 0.267 µg/m³.](docs/results/coverage_sensitivity/ranking_sensitivity.png)
+
+[See the coverage analysis, bootstrap intervals and reproduction steps →](docs/results/coverage_sensitivity/)
 
 [Explore the full analysis and visualizations →](docs/analysis_insights.md)
 
@@ -174,7 +182,7 @@ to investigate spatial and temporal variation in PM2.5 concentrations.
 | Pearson and Spearman correlation | Evaluate relationships across monitoring stations |
 | First-difference analysis | Compare day-to-day changes across locations |
 | Event analysis | Identify extreme concentrations and unusual spatial differences |
-| Coverage comparison | Evaluate data retention under different completeness thresholds |
+| Coverage sensitivity | Compare station rankings and paired mean gaps using a moving-block bootstrap |
 
 The analysis uses aligned monitoring dates to ensure consistent
 station comparisons.
@@ -197,7 +205,7 @@ Data quality checks are integrated throughout the pipeline.
 
 | Validation | Result |
 | --- | --- |
-| Full regression suite | 91 tests passed |
+| Full regression suite | 108 tests passed (local Python 3.12 environment) |
 | Dashboard integration and data tests | 16 tests passed |
 | Airflow DAG execution | 8 tasks completed |
 | Daily source reconciliation | 450/450 observations matched |
@@ -248,9 +256,6 @@ require network access to download dependencies.
 
 ## Repository Structure
 
-<details>
-<summary><strong>View project directory structure</strong></summary>
-
 ```text
 chicago-air-quality-analysis/
 ├── .github/workflows/        # Continuous integration
@@ -270,8 +275,6 @@ chicago-air-quality-analysis/
 ├── Dockerfile.airflow        # Airflow environment
 └── docker-compose.yml        # Local orchestration
 ```
-
-</details>
 
 ## Documentation
 
