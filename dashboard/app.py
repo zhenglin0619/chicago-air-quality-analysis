@@ -29,6 +29,7 @@ import streamlit as st
 
 # Existing modules that belong to the TEAM project, not our add-on dashboard.
 from chicago_air_quality import dashboard_data as dd
+from chicago_air_quality import hourly_analysis as ha
 from chicago_air_quality.figure_style import WHO_24H_GUIDELINE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,7 +54,8 @@ CORRELATION_SCALE = [
 
 GUIDELINE = WHO_24H_GUIDELINE
 TZ = ZoneInfo("America/Chicago")
-HOURLY_PALETTE = STATION_SERIES_COLORS
+STATION_STYLE = dict(color_discrete_map=PALETTE, category_orders={"location_name": ORDER})
+HOURLY_LABELS = {"location_name": "Station", "pm25": "Hourly PM2.5 (µg/m³)"}
 # Defaults apply to charts that do not specify a per-station map.
 px.defaults.color_discrete_sequence = STATION_SERIES_COLORS
 px.defaults.color_continuous_scale = BLUE_SCALE
@@ -320,7 +322,7 @@ def pretty_fig(fig, height=440):
     fig.update_layout(height=height, margin=dict(l=12,r=12,t=45,b=18),
                       paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='#ffffff',
                       font=dict(family='Arial', size=12, color='#24384c'),
-                      legend=dict(orientation='h', y=1.08, x=0),
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, title_text=""),
                       hovermode='x unified')
     fig.update_xaxes(showgrid=False, linecolor='#c9d4e0')
     fig.update_yaxes(showgrid=True, gridcolor='#e9eef4', zeroline=False, linecolor='#c9d4e0')
@@ -354,10 +356,11 @@ def daily_plot(data, mode, moving, show_guide):
                 marker=dict(size=5),name=s,legendgroup=s,customdata=a[['percent_coverage']].to_numpy()))
             if moving:
                 fig.add_trace(go.Scatter(x=a.date,y=a.moving_mean,name=f'{s} · 7-day',legendgroup=s,
-                    line=dict(color=PALETTE[s],dash='dot',width=2),opacity=.70,hovertemplate='%{x|%b %d}<br>7-day mean: %{y:.2f}<extra></extra>'))
-    if show_guide:
-        fig.add_hline(y=GUIDELINE, line_dash='dash', line_color='#64748b',
-                      annotation_text='WHO 24h reference', annotation_position='top left')
+                    showlegend=False, connectgaps=False,
+                    line=dict(color=PALETTE[s],dash='dot',width=2),opacity=.80,
+                    hovertemplate='%{fullData.name}: %{y:.2f} µg/m³<extra></extra>'))
+    if show_guide and mode != 'Area (stacked comparison)':
+        fig.add_hline(y=GUIDELINE, line_dash='dash', line_color='#64748b')
     fig.update_layout(barmode='group', yaxis_title='Daily PM2.5 (µg/m³)', xaxis_title='', legend_title='')
     return pretty_fig(fig, 485)
 
@@ -460,7 +463,7 @@ def style(fig, height=430):
     fig.update_layout(
         height=height, margin=dict(l=15,r=12,t=36,b=28),
         template="plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#ffffff",
-        legend=dict(orientation="h",y=1.15,x=0),
+        legend=dict(orientation="h",y=1.02,yanchor="bottom",x=0,title_text=""),
         font=dict(family="Arial",size=12,color="#24384c"), hovermode="closest",
     )
     fig.update_yaxes(gridcolor="#e9eef4")
@@ -624,21 +627,82 @@ def lagged_correlation(wide,a,b,max_lag=6):
     return pd.DataFrame(rows)
 
 
-def event_hours(data,percentile=90):
-    if data.empty:
-        return pd.DataFrame()
-    thresholds=data.groupby("location_name").pm25.quantile(percentile/100).to_dict()
-    e=data.copy()
-    e["station_threshold"]=e.location_name.map(thresholds)
-    e["is_high"]=e.pm25>=e.station_threshold
-    summary=e.groupby("datetime_utc").agg(
-        stations_reporting=("location_name","nunique"),
-        stations_high=("is_high","sum"),mean_pm25=("pm25","mean"),
-        max_pm25=("pm25","max"),
-    ).reset_index()
-    summary["local_time"] = summary.datetime_utc.dt.tz_convert("America/Chicago").dt.strftime("%Y-%m-%d %H:%M %Z")
-    return summary.sort_values(["stations_high","mean_pm25"],ascending=False)
+def hourly_events(valid, stations):
+    st.subheader("How often did stations record high PM2.5 together?")
+    q = st.slider("Station percentile", 80, 99, 90, key="event_percentile")
+    st.caption(f"Each station uses its own P{q} from the filtered readings. "
+               "Values at or above that level count as high. Ties count too.")
+    sites = valid[["sensor_id", "location_name"]].drop_duplicates()
+    if sites.isna().any().any() or sites.sensor_id.duplicated().any() or sites.location_name.duplicated().any():
+        st.warning("Event comparisons require one distinct sensor per station.")
+        return
+    flagged = ha.flag_readings(valid, q / 100)
+    flags = flagged.pivot(index="datetime_utc", columns="location_name", values="high")
+    aligned = flags.reindex(columns=stations).dropna().astype(bool)
+    counts = ha.synchrony_counts(aligned)
+    total = len(aligned)
+    any_high = int(counts.hours.iloc[1:].sum())
+    shared = int(counts.hours.iloc[-1])
+    cols = st.columns(3 if len(stations) > 1 else 2)
+    cols[0].metric("Fully reported hours", f"{total:,}")
+    cols[1].metric("Hours with any station high", f"{any_high:,}")
+    if len(stations) > 1:
+        cols[2].metric("Hours with all stations high", f"{shared:,}" if total else "—")
+    if not total:
+        st.info("No hour has readings from every selected station. Try fewer stations or a wider date range.")
+    elif not any_high:
+        st.info("No station reached its threshold during fully reported hours.")
+    elif len(stations) > 1:
+        st.write(f"All {len(stations)} stations were high in **{shared / any_high:.1%}** "
+                 f"of the {any_high:,} fully reported hours with at least one high reading.")
+        bars = counts.iloc[1:]
+        fig = go.Figure(go.Bar(x=bars.index, y=bars.hours, text=bars.hours, textposition="outside",
+            marker_color=["#137a77" if n == len(stations) else "#316b93" for n in bars.index],
+            hovertemplate="%{x} high · %{y} hours<extra></extra>"))
+        fig.update_xaxes(title="Stations high at the same time", dtick=1)
+        fig.update_yaxes(title="Hours", range=[0, bars.hours.max() * 1.22])
+        st.plotly_chart(style(fig, 310), width="stretch")
+    else:
+        st.caption("Select more stations to compare simultaneous highs.")
 
+    st.subheader("How long did high readings last?")
+    st.caption("Each station contributes its own consecutive hours, even when others are missing. "
+               "Gaps break a run. Only runs with a reading below the threshold on both sides count here.")
+    runs = ha.runs_from_flags(flagged)
+    bounded = runs.loc[runs.bounded].sort_values(["hours", "peak"], ascending=False)
+    if bounded.empty:
+        st.info("No run has both boundaries observed in this selection.")
+    else:
+        long = bounded.hours.ge(6)
+        share = bounded.loc[long, "hours"].sum() / bounded.hours.sum()
+        a, b, c = st.columns(3)
+        a.metric("Bounded runs", len(bounded))
+        b.metric("Longest run", f"{bounded.hours.max()} h")
+        c.metric("High station-hours in runs ≥6 h", f"{share:.1%}",
+                 help="Share of all station-hours in bounded runs. Each monitor contributes separately.")
+        with st.expander("Station runs by duration"):
+            table = bounded[["location_name", "start_utc", "end_utc", "hours", "peak"]].copy()
+            for col in ["start_utc", "end_utc"]:
+                table[col] = table[col].dt.tz_convert("America/Chicago").dt.strftime("%Y-%m-%d %H:%M %Z")
+            table.columns = ["Station", "Start", "End (exclusive)", "Hours", "Peak (µg/m³)"]
+            st.dataframe(table, hide_index=True, width="stretch")
+
+    with st.expander("Hourly details and station thresholds"):
+        thresholds = flagged.groupby("location_name").threshold.first()
+        st.dataframe(thresholds.rename_axis("Station").rename(f"P{q} (µg/m³)").reset_index(),
+                     hide_index=True, width="stretch")
+        minimum = st.number_input("Minimum reporting stations for this table", 1, len(stations), len(stations))
+        events = flagged.groupby("datetime_utc").agg(
+            Reporting=("location_name", "nunique"), High=("high", "sum"),
+            Average=("pm25", "mean"), Highest=("pm25", "max"))
+        events = events.loc[(events.Reporting >= minimum) & (events.High > 0)]
+        if events.empty:
+            st.info("No high hours meet this reporting minimum.")
+        else:
+            events = events.sort_values(["High", "Average"], ascending=False).round(2)
+            events.index = events.index.tz_convert("America/Chicago").strftime("%Y-%m-%d %H:%M %Z")
+            st.caption("Average and highest PM2.5 (µg/m³) include all reporting stations in each hour.")
+            st.dataframe(events.rename_axis("Chicago time").reset_index(), hide_index=True, width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -666,22 +730,19 @@ st.markdown("""
 [data-testid="stSidebar"] h1,
 [data-testid="stSidebar"] h2,
 [data-testid="stSidebar"] h3 { color: #113f68; }
+[data-testid="stMainBlockContainer"] { padding-top: 4rem; }
 .hero {
-  background: linear-gradient(110deg, #103f63 0%, #1B77B0 55%, #82bada 100%);
-  border: 1px solid rgba(198,226,245,.95);
-  color: white;
-  padding: 1.25rem 1.6rem;
-  border-radius: 16px;
-  margin-bottom: 1.35rem;
-  box-shadow: 0 8px 23px rgba(27,119,176,.12);
+  background: linear-gradient(110deg, #103f63, #126b80);
+  padding: .85rem 1.25rem;
+  border-radius: 14px;
 }
-.hero h1 { margin: 0 0 .25rem 0; color: white; font-size: 1.7rem; font-weight: 700; }
+.hero h1 { margin: 0; padding: 0 0 .3rem; color: white; font-size: 1.55rem; }
 .hero p { margin: 0; color: #edf5fb; font-size: .98rem; }
 [data-testid="stMetric"] {
   background: linear-gradient(135deg, #f8fbfe, #edf5fb);
   border: 1px solid #d9e7f2;
   border-radius: 14px;
-  padding: .8rem 1rem;
+  padding: .6rem .85rem;
   box-shadow: 0 2px 8px rgba(27,119,176,.035);
 }
 [data-testid="stMetricLabel"] { color: #617385; }
@@ -693,7 +754,7 @@ st.markdown("""
 .stTabs [data-baseweb="tab"] {
   color: #55667a;
   border-radius: 8px 8px 0 0;
-  padding: .65rem .85rem;
+  padding: .5rem .65rem;
 }
 .stTabs [aria-selected="true"] {
   color: #145f95 !important;
@@ -724,18 +785,48 @@ st.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
+def show_daily():
+    st.session_state["data_frequency"] = "Daily"
+
+
+def study_intro(view):
+    st.markdown(
+        f'<div class="hero"><h1>Chicago area · {view} PM2.5</h1>'
+        '<p>PM2.5 is fine particulate matter up to about 2.5 µm in diameter. '
+        'Monitors measure its concentration in µg/m³.</p></div>',
+        unsafe_allow_html=True,
+    )
+    with st.expander("Winter 2025–26 · Where are the five Chicago-area monitors?"):
+        station_map = ROOT / "docs/results/winter_75_final/station_map.png"
+        if station_map.is_file():
+            map_col, details = st.columns([1, 1.25])
+            map_col.image(str(station_map), width=390)
+        else:
+            details = st.container()
+        with details:
+            st.markdown("**December 1, 2025 – February 28, 2026**")
+            st.write("From north to south, the five AirNow sites are SCHILPRK, "
+                     "CHI_SP, Cicero Liberty, CHI_COM and ALSIP.")
+            st.write("Each station-day represents one monitor on one Chicago calendar date. "
+                     "Five monitors over 90 dates give 450 station-days.")
+            if station_map.is_file():
+                st.caption("Map labels show full-winter daily means and stay fixed when you filter.")
+            st.caption("AirNow via OpenAQ · Chicago calendar dates · µg/m³ means micrograms per cubic meter.")
+
+
+def analysis_tabs():
+    return st.tabs(["Trends", "Calendar", "Stations", "Events", "Quality & export"])
+
+
 with st.sidebar:
-    st.markdown("### 🌫️ Chicago Air Quality")
+    st.subheader("Explore PM2.5")
     frequency = st.selectbox("Data frequency", ("Daily", "Hourly"), key="data_frequency",
-                             help="Switch time resolution while keeping all analysis sections.")
-    st.caption("Blue / White theme")
+                             help="Daily uses the published results. Hourly needs a local CSV or SQLite database.")
 
 
 def render_daily():
     # Centralized filters. Every analytic panel uses the same selected, filtered daily rows.
     with st.sidebar:
-        st.title('🌫️ Chicago Air Quality')
-        st.caption('Interactive analysis · five area monitors')
         with st.expander("Data source", expanded=False):
             results_dir = path_from_repo(st.text_input('Daily analysis output folder',
                 str(dd.DEFAULT_RESULTS), key='daily_results'))
@@ -765,7 +856,6 @@ def render_daily():
         show_guide = st.toggle(f'WHO 2021 24-hour reference ({GUIDELINE} µg/m³)',value=True)
         st.caption('Daily averages only. Hourly observation *counts* are not hourly PM2.5 time series.')
 
-    st.markdown('<div class="hero"><h1>Chicago Air Quality Analytics</h1><p>Explore daily PM2.5 • December 2025 – February 2026 • Five verified Chicago-area monitors</p></div>', unsafe_allow_html=True)
     if not chosen:
         st.info('Select at least one station in the sidebar.')
         st.stop()
@@ -777,44 +867,50 @@ def render_daily():
     if daily.empty:
         st.warning('No daily records match your filters. Broaden the selection or lower the displayed coverage.')
         st.stop()
+    selected = list(chosen)
     chosen = [s for s in chosen if s in set(daily.location_name)]
 
     full_dates=daily.date.nunique()
-    peak=extra.event_ranking(daily)
+    peak = extra.event_ranking(daily)
+    peak = peak.loc[peak.stations == len(selected)]
     mean=float(daily.pm25.mean())
     excluded=len(unfiltered)-len(daily)
     summary=dd.station_summary(daily,GUIDELINE)
 
-    kpis=st.columns(5)
-    kpis[0].metric('Mean daily (µg/m³)', f'{mean:.2f}', help='Mean of the selected station-day PM2.5 values.')
-    kpis[1].metric('Peak (µg/m³)', f'{daily.pm25.max():.2f}', help='Highest station-day PM2.5 value in the current selection.')
-    kpis[2].metric('Station-days',f'{len(daily):,}')
-    kpis[3].metric('Days in view',str(full_dates))
-    kpis[4].metric('Filtered out',str(excluded),help='Rows hidden by the coverage slider, within current station/date/month filters.')
-    st.caption(f'Analyzing {len(chosen)} station(s) over {full_dates} Chicago local dates. One station-day ≠ one independent time sample. Source: verified project data.')
+    kpis = st.columns(4)
+    kpis[0].metric("Daily mean (µg/m³)", f"{mean:.2f}", help="Average across displayed station-days.")
+    kpis[1].metric("Daily peak (µg/m³)", f"{daily.pm25.max():.2f}", help="Highest single-station daily mean.")
+    kpis[2].metric("Station-days", f"{len(daily):,}", help="One station on one local date.")
+    kpis[3].metric("Calendar days", str(full_dates))
+    st.caption(f"Monitors in view: {len(chosen)} · Station-days excluded by coverage: {excluded:,} · Chicago local dates")
 
-    p_over,p_gallery,p_calendar,p_compare,p_corr,p_events,p_quality,p_map,p_data=st.tabs([
-        '📈 Overview','🎛️ Chart gallery','🗓️ Calendar explorer','📊 Compare stations','🔗 Correlations','⚡ Pollution events',
-        '✅ Data quality','📍 Station map','📁 Data explorer'])
+    p_over, p_calendar, p_compare, p_events, p_quality = analysis_tabs()
 
     with p_over:
-        st.subheader('Daily concentration patterns')
-        c1,c2=st.columns([2,1])
-        with c1:
-            mode=st.selectbox('Chart style',['Daily line','Dots + line','Daily bars','Daily area (independent)','Area (stacked comparison)'], key='trend_mode')
-        with c2:
-            moving=st.checkbox('Show trailing 7-calendar-day mean',value=True,disabled=mode in ['Daily bars','Area (stacked comparison)','Daily area (independent)'])
-        if mode=='Area (stacked comparison)' and len(chosen)>1:
-            st.warning('Stacked area adds monitor concentrations together. The stacked height is NOT a physical citywide PM2.5 concentration. Use Daily line for direct station comparisons.', icon='ℹ️')
-        st.plotly_chart(daily_plot(daily,mode,bool(moving and mode not in ['Daily bars','Area (stacked comparison)','Daily area (independent)']),show_guide),width="stretch")
+        with st.expander("Daily chart settings"):
+            mode = st.selectbox("Chart style", ["Daily line", "Dots + line", "Daily bars",
+                                "Daily area (independent)", "Area (stacked comparison)"], key="trend_mode")
+            is_line = mode in ("Daily line", "Dots + line")
+            moving = st.checkbox("Show trailing 7-day mean", value=False, disabled=not is_line,
+                                 key="daily_moving", help="Requires at least three observations in seven calendar days.")
+        notes = []
+        if mode == "Area (stacked comparison)":
+            st.warning("Stacked values sum station concentrations. Use Daily line for direct comparisons.")
+        elif show_guide:
+            notes.append(f"Dashed line · WHO 24-hour reference ({GUIDELINE} µg/m³)")
+        if moving and is_line:
+            notes.append("Dotted lines · trailing 7-day means")
+        st.plotly_chart(daily_plot(daily, mode, moving and is_line, show_guide),
+                        width="stretch", key="daily_trend_plot")
+        if notes:
+            st.caption("  |  ".join(notes))
         st.subheader('Station × day heatmap')
         st.plotly_chart(heatmap_by_date(daily), width="stretch")
         st.caption('Dark cells indicate higher daily values. Missing dates or hidden records remain empty, not interpolated.')
 
 
-    with p_gallery:
-        st.subheader('🎛️ Complete chart gallery')
-        st.caption('All 11 chart types from the first dashboard remain available here. Choose any style without leaving the current station/month/date filters. Additional views are in the other tabs.')
+    with p_over.expander("More charts and display options"):
+        st.caption('Compare chart styles using the same station and date filters.')
         chart_type = st.selectbox('Choose chart type', gallery.CHART_TYPES, key='gallery_chart_type')
         col_a, col_b = st.columns([1, 1])
         with col_a:
@@ -839,7 +935,7 @@ def render_daily():
                            file_name='chicago_pm25_chart_gallery.csv', mime='text/csv', key='gallery_download')
 
     with p_calendar:
-        st.subheader('🗓️ PM2.5 calendar heatmap')
+        st.subheader('Daily PM2.5 calendar')
         st.caption('Each square represents one local day; the calendar is aligned Monday–Sunday. Darker cells have higher concentration. Blank squares are outside the month or lack a displayed record.')
         cl,cr,cm=st.columns([1.3,1.15,1.1])
         with cl:
@@ -874,7 +970,8 @@ def render_daily():
     with p_compare:
         st.subheader('How do distributions differ?')
         kind=st.selectbox('Distribution chart',['Box plot','Violin plot','Histogram','ECDF'])
-        cf=dict(color='location_name',color_discrete_map=PALETTE,category_orders={'location_name':ORDER})
+        cf=dict(color='location_name',color_discrete_map=PALETTE,category_orders={'location_name':ORDER},
+                labels={'location_name':'Station','pm25':'Daily PM2.5 (µg/m³)'})
         if kind=='Box plot':
             fig=px.box(daily,x='location_name',y='pm25',points='outliers',**cf)
         elif kind=='Violin plot':
@@ -883,7 +980,8 @@ def render_daily():
             fig=px.histogram(daily,x='pm25',nbins=22,barmode='overlay',opacity=.65,**cf)
         else:
             fig=px.ecdf(daily,x='pm25',**cf)
-        fig.update_layout(xaxis_title=('Daily PM2.5 (µg/m³)' if kind in ['Histogram','ECDF'] else 'Monitor'),
+        fig.update_layout(showlegend=kind not in ('Box plot','Violin plot'),
+                          xaxis_title=('Daily PM2.5 (µg/m³)' if kind in ['Histogram','ECDF'] else 'Monitor'),
                           yaxis_title=('Daily PM2.5 (µg/m³)' if kind in ['Box plot','Violin plot'] else 'Days' if kind=='Histogram' else 'Cumulative share'))
         st.plotly_chart(pretty_fig(fig),width="stretch")
         st.subheader('Monthly mean by station')
@@ -918,7 +1016,7 @@ def render_daily():
             else:
                 st.info('Select two different stations to compare.')
 
-    with p_corr:
+    with p_compare.expander("Station correlations"):
         st.subheader('Do station concentrations move together?')
         if len(chosen)<2:
             st.info('Select two or more stations to compute pairwise correlations.')
@@ -959,24 +1057,30 @@ def render_daily():
             st.caption('Pearson correlations use aligned local dates, with no missing-day imputation. Consecutive-day changes never bridge hidden or missing days. Correlation does not imply causation.')
 
     with p_events:
-        st.subheader('Find shared high days and local contrasts')
+        st.subheader("Which dates had the highest average PM2.5?")
         if peak.empty:
-            st.info('There is no date on which all selected stations report after filtering.')
+            st.info("No date has readings from every selected station at this coverage level.")
         else:
-            best=peak.iloc[0]
-            e1,e2,e3=st.columns(3)
-            e1.metric('Highest selected-station mean',f'{best.mean_pm25:.2f} µg/m³')
-            e2.metric('Date',best.date.strftime('%b %d, %Y'))
-            e3.metric('Difference on that date',f'{best.spread:.2f} µg/m³')
-            st.caption('Ranks dates with *all selected stations present*. This is not an official citywide pollution index.')
-            events=peak.head(12).copy()
-            events['date']=events['date'].dt.strftime('%Y-%m-%d')
-            st.dataframe(events[['date','mean_pm25','min_pm25','max_pm25','spread','stations']].round(2),
-                         hide_index=True,width="stretch")
-            days=sorted(daily.date.dt.date.unique())
-            highlight=st.select_slider('Explore any available day',options=days,
-                      value=best.date.date() if best.date.date() in days else days[-1],
-                      format_func=lambda x:x.strftime('%b %d, %Y'))
+            best = peak.iloc[0]
+            e1, e2, e3 = st.columns(3)
+            e1.metric("Highest daily average", f"{best.mean_pm25:.2f} µg/m³")
+            e2.metric("Peak date", best.date.strftime("%b %d, %Y"))
+            e3.metric("Station range on peak date", f"{best.spread:.2f} µg/m³",
+                      help="Highest minus lowest station reading on that date.")
+            st.caption(f"Each of the {len(selected)} selected monitors has equal weight. "
+                       f"All reported on {len(peak)} shared dates at the current coverage level. "
+                       "Values are in µg/m³.")
+            events = peak.head(12).copy()
+            events["date"] = events.date.dt.strftime("%b %d, %Y")
+            events = events.rename(columns={"date": "Date", "mean_pm25": "Average",
+                "min_pm25": "Lowest", "max_pm25": "Highest", "spread": "Range"})
+            st.dataframe(events[["Date", "Average", "Lowest", "Highest", "Range"]].round(2),
+                         hide_index=True, width="stretch")
+            days = sorted(peak.date.dt.date.unique())
+            highlight = days[0]
+            if len(days) > 1:
+                highlight = st.select_slider("Compare stations on a shared date", options=days,
+                    value=best.date.date(), format_func=lambda x: x.strftime("%b %d, %Y"))
             comparison=dd.day_comparison(daily,highlight)
             if comparison.empty:st.info('Choose another day or widen the date range for a baseline comparison.')
             else:
@@ -992,28 +1096,63 @@ def render_daily():
                 st.caption('Dark ticks are medians of the other displayed dates for each station. This is a descriptive comparison, not a source attribution.')
 
     with p_quality:
-        st.subheader('Coverage and sensitivity')
-        st.info('The baseline analysis already applied the team’s 75% quality policy. Raising this slider only hides retained records; it does not reproduce the full cleaning decision or prove scientific validity.',icon='ℹ️')
-        sensitivity=extra.coverage_sensitivity(unfiltered,thresholds=[75,90,95,96,100])
-        left,right=st.columns([1.3,1])
-        with left:
-            fig=px.line(sensitivity,x='coverage_threshold',y='station_days',markers=True,
-                        labels={'coverage_threshold':'Minimum coverage (%)','station_days':'Displayed station-days'})
-            fig.update_traces(line_color='#347aab',marker_size=9)
-            st.plotly_chart(pretty_fig(fig,350),width="stretch")
-        with right:
-            st.dataframe(sensitivity.round(2),hide_index=True,width="stretch")
-            st.metric('Partial-coverage records in current scope',int((unfiltered.percent_coverage<100).sum()))
-            st.metric('Minimum recorded coverage',f'{unfiltered.percent_coverage.min():.0f}%')
-        fig=px.strip(unfiltered,x='date',y='percent_coverage',color='location_name',
-                     color_discrete_map=PALETTE,labels={'date':'Chicago local date','percent_coverage':'Reported coverage (%)'},
-                     category_orders={'location_name':ORDER})
-        fig.add_hline(y=coverage,line_dash='dash',line_color='#24384c',annotation_text='Current display threshold')
-        st.plotly_chart(pretty_fig(fig,380),width="stretch")
-        st.caption('Reported API observation counts are not necessarily distinct observed hours. Daily averages cannot reveal within-day pollution peaks.')
+        st.subheader("Do station rankings change with full coverage?")
+        st.caption("Both comparisons use the selected stations and dates before the coverage slider. "
+                   "A shared date requires every selected station to meet the stated minimum.")
+        def shared_dates(minimum):
+            rows = unfiltered.loc[unfiltered.percent_coverage >= minimum]
+            return (rows.pivot(index="date", columns="location_name", values="pm25")
+                    .reindex(columns=selected).dropna())
 
-    with p_map:
-        st.subheader('Where are the five selected monitors?')
+        baseline = shared_dates(75)
+        matched = shared_dates(100)
+        counts = st.columns(3)
+        counts[0].metric("Shared dates · ≥75%", len(baseline))
+        counts[1].metric("Shared dates · 100%", len(matched))
+        counts[2].metric("Complete station-days", int(unfiltered.percent_coverage.eq(100).sum()),
+                         help="Counts each monitor separately, even when another monitor missed an hour.")
+        if matched.empty:
+            st.info("No shared date has full coverage. Try a wider date range or fewer stations.")
+        else:
+            ranks = pd.DataFrame(index=pd.Index(selected, name="Station"))
+            for label, frame in [("≥75%", baseline), ("100%", matched)]:
+                means = frame.mean()
+                ranks[f"Rank · {label}"] = means.rank(method="min", ascending=False).astype(int)
+                ranks[f"Mean · {label}"] = means.round(3)
+            ranks = ranks.sort_values("Rank · ≥75%").reset_index()
+            changed = ranks.loc[ranks["Rank · ≥75%"] != ranks["Rank · 100%"]]
+            if len(selected) == 1:
+                st.caption("Select another station to compare rankings.")
+            elif changed.empty:
+                st.write("Station rankings stayed the same.")
+            else:
+                st.write("Rank changes with full coverage")
+                st.write(" · ".join(f"{name} {before} → {after}" for name, before, after in
+                         changed[["Station", "Rank · ≥75%", "Rank · 100%"]].itertuples(index=False, name=None)))
+            st.dataframe(ranks, hide_index=True, width="stretch")
+            st.caption("Means in µg/m³ give each shared date equal weight. "
+                       "Ranks use unrounded means, with the highest ranked first.")
+        with st.expander("Coverage by threshold and date"):
+            sensitivity=extra.coverage_sensitivity(unfiltered,thresholds=[75,90,95,96,100])
+            left,right=st.columns([1.3,1])
+            with left:
+                fig=px.line(sensitivity,x='coverage_threshold',y='station_days',markers=True,
+                            labels={'coverage_threshold':'Minimum coverage (%)','station_days':'Displayed station-days'})
+                fig.update_traces(line_color='#347aab',marker_size=9)
+                st.plotly_chart(pretty_fig(fig,350),width="stretch")
+            with right:
+                st.dataframe(sensitivity.rename(columns={"coverage_threshold": "Min. %", "station_days": "Station-days",
+                    "hidden": "Hidden", "mean_pm25": "Mean (µg/m³)"}).round(2),hide_index=True,width="stretch")
+                st.metric('Partial-coverage records in current scope',int((unfiltered.percent_coverage<100).sum()))
+                st.metric('Minimum recorded coverage',f'{unfiltered.percent_coverage.min():.0f}%')
+            fig=px.strip(unfiltered,x='date',y='percent_coverage',color='location_name',
+                         color_discrete_map=PALETTE,labels={'date':'Chicago local date','percent_coverage':'Reported coverage (%)'},
+                         category_orders={'location_name':ORDER})
+            fig.add_hline(y=coverage,line_dash='dash',line_color='#24384c',annotation_text='Current display threshold')
+            st.plotly_chart(pretty_fig(fig,380),width="stretch")
+            st.caption('Reported API observation counts are not necessarily distinct observed hours. Daily averages cannot reveal within-day pollution peaks.')
+
+    with p_compare.expander("Map and coordinates"):
         geo=metadata[metadata.location_name.isin(chosen)].merge(summary[['location_name','mean']],on='location_name',how='left')
         if geo.empty:
             st.info('No station coordinates found.')
@@ -1033,11 +1172,13 @@ def render_daily():
         st.dataframe(geo[['location_name','latitude','longitude','provider','mean']].rename(
             columns={'location_name':'Monitor','mean':'Mean PM2.5 (µg/m³)'}).round(3),hide_index=True,width="stretch")
 
-    with p_data:
-        st.subheader('Audit-friendly data explorer')
+    with p_quality:
+        st.subheader('Daily records and export')
         table=daily[['sensor_id','location_name','date_local','pm25','unit','percent_coverage','observed_count','expected_count']].copy()
-        st.dataframe(table,hide_index=True,width="stretch")
-        st.download_button('Download currently filtered observations', data=table.to_csv(index=False).encode('utf-8-sig'),
+        st.dataframe(table.rename(columns={"sensor_id": "Sensor ID", "location_name": "Station",
+            "date_local": "Local date", "pm25": "PM2.5", "unit": "Unit", "percent_coverage": "Coverage (%)",
+            "observed_count": "Observed", "expected_count": "Expected"}), hide_index=True, width="stretch")
+        st.download_button('Download filtered daily CSV', data=table.to_csv(index=False).encode('utf-8-sig'),
                            file_name='chicago_pm25_filtered.csv',mime='text/csv')
         with st.expander('Provenance and scientific limitations'):
             st.markdown('''**Source:** AirNow monitoring data through OpenAQ v3. Snapshot: December 2025–February 2026.\n\n- Data are **daily aggregates**, not an hourly PM2.5 time series.\n- All source records passed a **provisional** 75% policy; this is not regulatory certification.\n- The selected five monitoring sites are **not** a representative citywide exposure estimate.\n- Correlations are descriptive and do not prove a shared pollution source.\n- Filtering a subset of an accepted source does **not** re-run cleaning.''')
@@ -1053,8 +1194,6 @@ def render_hourly():
     # The pipeline creates these relative-path artifacts on each collaborator's
     # machine. No personal absolute path and no secrets are part of the dashboard.
     with st.sidebar:
-        st.title("🕒 Hourly Explorer")
-        st.caption("Actual OpenAQ hourly values · Chicago local time")
         with st.expander('Data source', expanded=False):
             source_choice = st.selectbox('Hourly data source', ['Auto', 'CSV', 'SQLite'], key='hourly_source')
             hourly_path = path_from_repo(st.text_input('Hourly CSV', 'data/hourly/hourly_pm25.csv', key='hourly_csv'))
@@ -1084,12 +1223,16 @@ def render_hourly():
 
     if not data_path.is_file() or (source == 'SQLite' and not has_hourly_table):
         st.warning("Hourly data has not been prepared for this checkout.")
-        st.caption('From the repository root, download the hourly CSV:')
-        st.code('python scripts/fetch_hourly_for_dashboard.py', language='bash')
-        st.caption('The CSV can be explored directly. To also import it into the existing daily database:')
-        st.code('python scripts/load_hourly_database.py --csv data/hourly/hourly_pm25.csv --database data/workflow/air_quality.sqlite3', language='bash')
-        st.caption('Create the daily database first using docs/hourly_pipeline.md. If you choose different output paths, select them under Data source.')
-        st.caption("A local .env with their own OpenAQ API key is required to fetch the hours. The Daily view works without one.")
+        st.button("Explore daily data", on_click=show_daily, key="back_to_daily")
+        with st.expander("Set up hourly data locally"):
+            st.write("Set OPENAQ_API_KEY in your environment or local .env file. "
+                     "Run this command from the repository root to download the hourly CSV.")
+            st.code("python scripts/fetch_hourly_for_dashboard.py", language="bash")
+            st.write("Choose CSV under Data source and reload. For SQLite, first create the "
+                     "daily database as described in docs/hourly_pipeline.md, then run")
+            st.code("python scripts/load_hourly_database.py --csv data/hourly/hourly_pm25.csv "
+                    "--database data/workflow/air_quality.sqlite3", language="bash")
+            st.caption("If you used custom paths, update them under Data source.")
         st.stop()
     try:
         if source == "SQLite":
@@ -1104,7 +1247,8 @@ def render_hourly():
         st.stop()
 
     with st.sidebar:
-        names=sorted(hourly.location_name.dropna().unique().tolist())
+        available = set(hourly.location_name.dropna())
+        names = [name for name in ORDER if name in available] + sorted(available.difference(ORDER))
         stations=st.multiselect("Monitoring stations",names,default=names)
         months=sorted(hourly.month.unique())
         chosen_month=st.selectbox("Month",["All months"]+months)
@@ -1146,58 +1290,63 @@ def render_hourly():
     plot_stations = [s for s in stations if s in set(valid.location_name)]
     line_data = dd.with_time_gaps(valid, 'datetime_utc', 'h')
 
-    st.markdown('<div class="hero"><h1>Chicago Air Quality · Hourly Explorer</h1><p>Real hourly PM2.5 · Station and month exploration · America/Chicago local-time interpretation</p></div>',unsafe_allow_html=True)
-    metrics=st.columns(5)
-    metrics[0].metric("Hourly values",f"{len(valid):,}")
-    metrics[1].metric("Mean hourly (µg/m³)", f"{valid.pm25.mean():.1f}", help="Mean of displayed hourly PM2.5 measurements.")
-    metrics[2].metric("Peak hour (µg/m³)", f"{valid.pm25.max():.1f}", help="Highest displayed hourly PM2.5 measurement.")
-    metrics[3].metric("Days ≥ coverage",f"{(coverage.valid_coverage_pct>=min_day_cov).sum():,}")
-    metrics[4].metric("API rows filtered",f"{len(base)-len(valid):,}")
-    st.caption("Times use the Chicago timezone. The UTC timestamp uniquely identifies each observed hour. "
-               "Hourly plots do not fill gaps or infer missing concentrations. No claims about pollution causes are implied.")
+    eligible_count = int((coverage.hours_valid.gt(0) & coverage.valid_coverage_pct.ge(min_day_cov)).sum())
+    metrics = st.columns(4)
+    metrics[0].metric("Hourly mean (µg/m³)", f"{valid.pm25.mean():.1f}", help="Mean of displayed readings.")
+    metrics[1].metric("Hourly peak (µg/m³)", f"{valid.pm25.max():.1f}", help="Highest single-station hourly reading.")
+    metrics[2].metric("Hourly values", f"{len(valid):,}", help="Each reading represents one station-hour.")
+    metrics[3].metric("Station-days", f"{eligible_count:,}",
+                      help=f"Station-days meeting the {min_day_cov}% coverage threshold for daily summaries.")
+    st.caption(f"Calendar days with readings: {valid.date_local.nunique()} · "
+               f"Coverage rule: ≥{min_day_cov}% of expected hours per station-day · "
+               f"Readings filtered out: {len(base)-len(valid):,}")
     if not only_valid:
         st.info('Hourly quality checks are off. Coverage and derived daily summaries below count displayed hours, including flagged or low-coverage values.')
 
-    p_trends,p_day,p_heat,p_compare,p_events,p_quality,p_export=st.tabs([
-        "📈 Trends & chart gallery","🕒 Single-day drilldown","🗓️ Heatmaps & calendar",
-        "🔗 Station comparisons","⚡ Pollution episodes","✅ Coverage & daily check","📁 Data & export",
-    ])
+    p_trends, p_heat, p_compare, p_events, p_quality = analysis_tabs()
 
     with p_trends:
-        st.subheader("Flexible hourly chart gallery")
         mode=st.selectbox("Plot type",[
-            "Hourly line","Hourly scatter","Hourly area (single station)","Hourly histogram",
-            "Station box plot","Station violin plot","Station ECDF","24-hour mean profile",
+            "24-hour mean profile","Hourly line","Hourly scatter","Hourly area (single station)","Hourly histogram",
+            "Station box plot","Station violin plot","Station ECDF",
             "Weekday × hour heatmap","Date × hour heatmap","Calendar heatmap",
         ],key="gallery")
         if mode in ("Hourly line","Hourly scatter","Hourly area (single station)"):
             if mode=="Hourly line":
                 fig=px.line(line_data,x="datetime_utc",y="pm25",color="location_name",custom_data=["local_label"],
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"datetime_utc":"Timestamp (UTC; hover for Chicago local time)","pm25":"PM2.5 (µg/m³)","location_name":"Station"})
+                    **STATION_STYLE, labels={**HOURLY_LABELS, "datetime_utc":"Timestamp (UTC; hover for Chicago local time)","pm25":"PM2.5 (µg/m³)","location_name":"Station"})
                 fig.update_traces(connectgaps=False,hovertemplate="UTC %{x}<br>Chicago %{customdata[0]}<br>PM2.5 %{y:.2f} µg/m³<extra>%{fullData.name}</extra>")
             elif mode=="Hourly scatter":
                 fig=px.scatter(valid,x="datetime_utc",y="pm25",color="location_name",custom_data=["local_label"],
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"datetime_utc":"Timestamp (UTC)","pm25":"PM2.5 (µg/m³)"})
+                    **STATION_STYLE, labels={**HOURLY_LABELS, "datetime_utc":"Timestamp (UTC)","pm25":"PM2.5 (µg/m³)"})
             else:
                 one=st.selectbox("Area: select one station",plot_stations,key="area_station")
-                fig=px.area(line_data[line_data.location_name==one],x="datetime_utc",y="pm25",color_discrete_sequence=HOURLY_PALETTE,
+                fig=px.area(line_data[line_data.location_name==one],x="datetime_utc",y="pm25",color_discrete_sequence=[PALETTE.get(one, STATION_SERIES_COLORS[0])],
                     labels={"datetime_utc":"Timestamp (UTC)","pm25":"PM2.5 (µg/m³)"})
         elif mode in ("Hourly histogram","Station box plot","Station violin plot","Station ECDF"):
             if mode=="Hourly histogram":
                 fig=px.histogram(valid,x="pm25",color="location_name",barmode="overlay",opacity=.7,nbins=35,
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"pm25":"Hourly PM2.5 (µg/m³)"})
+                    **STATION_STYLE, labels=HOURLY_LABELS)
             elif mode=="Station box plot":
-                fig=px.box(valid,x="location_name",y="pm25",color="location_name",points="outliers",color_discrete_sequence=HOURLY_PALETTE)
+                fig=px.box(valid,x="location_name",y="pm25",color="location_name",points="outliers",**STATION_STYLE, labels=HOURLY_LABELS)
             elif mode=="Station violin plot":
                 fig=px.violin(valid,x="location_name",y="pm25",color="location_name",box=True,points=False,
-                    color_discrete_sequence=HOURLY_PALETTE)
+                    **STATION_STYLE, labels=HOURLY_LABELS)
             else:
-                fig=px.ecdf(valid,x="pm25",color="location_name",color_discrete_sequence=HOURLY_PALETTE)
+                fig=px.ecdf(valid,x="pm25",color="location_name",**STATION_STYLE, labels=HOURLY_LABELS)
         elif mode=="24-hour mean profile":
-            g=valid.groupby(["location_name","hour_local"],as_index=False).agg(mean_pm25=("pm25","mean"),n=("pm25","size"))
-            fig=px.line(g,x="hour_local",y="mean_pm25",color="location_name",markers=True,hover_data=["n"],
-                color_discrete_sequence=HOURLY_PALETTE,labels={"hour_local":"Hour of day (Chicago)","mean_pm25":"Mean hourly PM2.5 (µg/m³)"})
-            fig.update_xaxes(dtick=1)
+            clock = pd.MultiIndex.from_product([plot_stations, range(24)],
+                                               names=["location_name", "hour_local"])
+            g = (valid.groupby(["location_name", "hour_local"]).pm25
+                 .agg(mean_pm25="mean", n="size").reindex(clock).reset_index())
+            fig = px.line(g, x="hour_local", y="mean_pm25", color="location_name", markers=True,
+                          custom_data=["n"], **STATION_STYLE, labels=HOURLY_LABELS)
+            fig.update_traces(connectgaps=False, hovertemplate=(
+                "%{fullData.name} · %{x:02d}:00<br>Mean: %{y:.2f} µg/m³"
+                "<br>Readings: %{customdata[0]}<extra></extra>"))
+            fig.update_xaxes(title="Chicago local hour", tickmode="array", tickvals=list(range(0,24,2)),
+                             ticktext=[f"{h:02}:00" for h in range(0,24,2)])
+            fig.update_yaxes(title="Mean PM2.5 (µg/m³)")
         else:
             single=st.selectbox("Station for heatmap",plot_stations,key="gallery_heat_station")
             if mode=="Calendar heatmap":
@@ -1209,17 +1358,21 @@ def render_hourly():
                 fig=hourly_pivot_heatmap(valid,single,view)
         st.plotly_chart(style(fig) if mode not in ("Calendar heatmap","Date × hour heatmap","Weekday × hour heatmap") else fig,
             width="stretch",key="hourly_gallery_plot")
-        st.caption("Hourly values are means over their source time intervals. Displayed gaps mean missing or filtered observations.")
+        if mode == "24-hour mean profile":
+            st.caption("Each point averages one station’s available readings at that local hour. "
+                       "Hover for sample counts. Choose Hourly line to inspect individual peaks.")
+        else:
+            st.caption("Hourly readings cover the selected dates. Missing observations are not imputed.")
 
-    with p_day:
-        st.subheader("A particular day — actual recorded hours")
+    with p_heat:
+        st.subheader("Hourly readings by date")
         day=st.date_input("Inspect local date",value=end_day,min_value=start_day,max_value=end_day,key="inspect_day")
         single_day=valid[valid.date_local==day].sort_values("datetime_utc")
         if single_day.empty:
             st.warning("No recorded valid hourly values on this date")
         else:
             fig=px.line(dd.with_time_gaps(single_day, 'datetime_utc', 'h'),x="datetime_utc",y="pm25",color="location_name",markers=True,
-                custom_data=["local_label","datetime_utc"],color_discrete_sequence=HOURLY_PALETTE,
+                custom_data=["local_label","datetime_utc"],**STATION_STYLE,
                 labels={"datetime_utc":"Timestamp (UTC; hover for Chicago local time)","pm25":"PM2.5 (µg/m³)"})
             fig.update_xaxes(dtick=3600000)
             fig.update_traces(hovertemplate="Chicago %{customdata[0]}<br>PM2.5 %{y:.2f} µg/m³<extra>%{fullData.name}</extra>")
@@ -1271,40 +1424,51 @@ def render_hourly():
                            "It must not be interpreted as transport direction or causation.")
 
     with p_events:
-        st.subheader("High-concentration episodes across selected monitors")
-        q=st.slider("Each station's own high-value percentile",80,99,90,1)
-        min_station=st.number_input("At least this many reporting stations",min_value=1,max_value=len(stations),value=min(2,len(stations)))
-        events=event_hours(valid,q)
-        if not events.empty:
-            events=events[events.stations_reporting>=min_station]
-            st.dataframe(events[["local_time","stations_reporting","stations_high","mean_pm25","max_pm25"]].head(25),
-                hide_index=True,width="stretch")
-            st.plotly_chart(style(px.scatter(events.head(80),x="datetime_utc",y="mean_pm25",
-                size="stations_high",color="stations_reporting",hover_data=["local_time"],
-                labels={"datetime_utc":"UTC (hover for Chicago time)","mean_pm25":"Mean of reporting stations (µg/m³)"})),
-                width="stretch")
-            st.caption("A 'high' hour is above that station's chosen empirical percentile in the current selection, "
-                       "not an official health threshold. Missing stations are not counted as low.")
+        hourly_events(valid, stations)
 
     with p_quality:
-        st.subheader("What proportion of hourly values is actually observed?")
-        st.dataframe(coverage.groupby("location_name",as_index=False).agg(
-            total_valid_hours=("hours_valid","sum"), expected_hours=("hours_expected","sum"),
-            avg_daily_coverage=("valid_coverage_pct","mean")),hide_index=True,width="stretch")
-        fig=px.line(coverage,x="date_local",y="valid_coverage_pct",color="location_name",markers=True,
-            color_discrete_sequence=HOURLY_PALETTE,labels={"date_local":"Local date","valid_coverage_pct":"Valid-hour coverage (%)"})
-        fig.add_hline(y=min_day_cov,line_dash="dash",line_color="#55667a")
-        st.plotly_chart(style(fig),width="stretch")
-        st.caption("Valid-hour coverage is calculated as count of distinct usable hourly intervals divided by "
-                   "the number of hours in the local day (23/24/25). It is not the source API percent_coverage field.")
-        by_status=base.groupby("quality_status").size().reset_index(name="rows")
-        st.plotly_chart(style(px.bar(by_status,x="quality_status",y="rows",labels={"quality_status":"API/hour-level screening status"}),340),
-            width="stretch")
+        st.subheader("How complete are the hourly readings?")
+        totals = coverage.groupby("location_name", sort=False)[
+            ["hours_expected", "hours_received", "hours_valid"]].sum()
+        totals["Missing"] = totals.hours_expected - totals.hours_received
+        totals["Filtered"] = totals.hours_received - totals.hours_valid
+        totals["Coverage (%)"] = 100 * totals.hours_valid / totals.hours_expected
+        expected = int(totals.hours_expected.sum())
+        shown = int(totals.hours_valid.sum())
+        a, b, c = st.columns(3)
+        a.metric("Station-hour coverage", f"{shown / expected:.2%}")
+        b.metric("Missing station-hours", f"{totals.Missing.sum():,}",
+                 help="Expected station-hours with no reading in the source.")
+        c.metric("Filtered station-hours", f"{totals.Filtered.sum():,}",
+                 help="Received station-hours excluded by the current quality and value checks.")
+        st.caption(f"Showing {shown:,} of {expected:,} expected station-hours. "
+                   "One station-hour is one monitor reporting for one hour. "
+                   "Chicago calendar days can span 23, 24 or 25 hours.")
+        summary = totals.rename_axis("Station").reset_index().rename(columns={
+            "hours_expected": "Expected", "hours_received": "Received", "hours_valid": "Shown"})
+        st.dataframe(summary, hide_index=True, width="stretch",
+                     column_config={"Coverage (%)": st.column_config.NumberColumn(format="%.2f")})
+        with st.expander("Daily coverage and source quality flags"):
+            fig = px.line(coverage, x="date_local", y="valid_coverage_pct", color="location_name",
+                          markers=True, **STATION_STYLE, labels={**HOURLY_LABELS,
+                          "date_local": "Chicago date", "valid_coverage_pct": "Coverage (%)"})
+            fig.add_hline(y=min_day_cov, line_dash="dash", line_color="#55667a")
+            st.plotly_chart(style(fig, 320), width="stretch")
+            st.caption(f"The dashed line marks the {min_day_cov}% minimum for daily summaries. "
+                       "Each percentage uses the hours shown for one station on one date.")
+            flags = base.quality_status.fillna("unknown").value_counts()
+            if len(flags) == 1:
+                st.write(f"All {len(base):,} source readings have status **{flags.index[0]}**.")
+            else:
+                st.dataframe(flags.rename_axis("Source status").reset_index(name="Readings"),
+                             hide_index=True, width="stretch")
 
-        st.subheader("Hourly → daily: check against team-verified daily values")
+        st.subheader("How closely do hourly averages match verified daily values?")
+        st.caption(f"Each comparison pairs one station and Chicago date with its verified daily mean. "
+                   f"At least {min_day_cov}% coverage and one displayed reading are required.")
         d=load_daily(str(results_dir))
         if d.empty:
-            st.info("Team daily_values.csv not found, so daily reconciliation is unavailable")
+            st.info("Verified daily values are unavailable for comparison.")
         else:
             eligible=coverage[coverage.valid_coverage_pct>=min_day_cov][["location_name","date_local","hours_valid","valid_coverage_pct"]]
             calc=valid.groupby(["location_name","date_local"],as_index=False).pm25.mean().rename(columns={"pm25":"daily_mean_from_hours"})
@@ -1319,38 +1483,55 @@ def render_hourly():
                 a.metric("Matched station-days",len(merged))
                 b.metric("Mean absolute difference",f"{merged.difference.abs().mean():.2f} µg/m³")
                 c.metric("Max absolute difference",f"{merged.difference.abs().max():.2f} µg/m³")
-                compare=px.scatter(merged,x="team_daily_pm25",y="daily_mean_from_hours",color="location_name",
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"team_daily_pm25":"Team daily PM2.5 (µg/m³)",
-                    "daily_mean_from_hours":"Calculated from valid hours (µg/m³)"})
-                lo=min(merged.team_daily_pm25.min(),merged.daily_mean_from_hours.min())
-                hi=max(merged.team_daily_pm25.max(),merged.daily_mean_from_hours.max())
-                compare.add_trace(go.Scatter(x=[lo,hi],y=[lo,hi],mode="lines",line=dict(dash="dash",color="gray"),name="1:1"))
-                st.plotly_chart(style(compare),width="stretch")
-                st.dataframe(merged.sort_values("difference",key=lambda s:s.abs(),ascending=False).head(30),
-                    hide_index=True,width="stretch")
-                st.caption("Differences can reflect provider revisions, aggregation choices, timestamp windows and quality filtering. "
-                           "This is a diagnostic comparison, NOT a replacement for the team's verified daily pipeline.")
+                with st.expander("Compare daily means and inspect the 30 largest differences"):
+                    compare=px.scatter(merged,x="team_daily_pm25",y="daily_mean_from_hours",color="location_name",
+                        **STATION_STYLE, labels={**HOURLY_LABELS, "team_daily_pm25":"Verified daily PM2.5 (µg/m³)",
+                        "daily_mean_from_hours":"Mean of displayed hours (µg/m³)"})
+                    lo=min(merged.team_daily_pm25.min(),merged.daily_mean_from_hours.min())
+                    hi=max(merged.team_daily_pm25.max(),merged.daily_mean_from_hours.max())
+                    compare.add_trace(go.Scatter(x=[lo,hi],y=[lo,hi],mode="lines",line=dict(dash="dash",color="gray"),name="1:1"))
+                    st.plotly_chart(style(compare),width="stretch")
+                    st.caption("Difference = mean of displayed hours − verified daily mean (µg/m³). "
+                               "The dashed line marks equal values.")
+                    largest = merged.sort_values("difference", key=lambda x: x.abs(), ascending=False).head(30)
+                    st.dataframe(largest, hide_index=True, width="stretch", column_config={
+                        "location_name": "Station", "date_local": "Date", "hours_valid": "Hours",
+                        "valid_coverage_pct": st.column_config.NumberColumn("Coverage (%)", format="%.2f"),
+                        "daily_mean_from_hours": st.column_config.NumberColumn("From hours", format="%.3f"),
+                        "team_daily_pm25": "Verified", "difference": st.column_config.NumberColumn(
+                            "Difference", format="%.3f")})
 
-    with p_export:
-        st.subheader("Explore the actual hourly source records")
+    with p_quality:
+        st.subheader("Hourly records and export")
         cols=["location_name","sensor_id","local_label","datetime_utc","pm25","quality_status"]
         cols += [x for x in ("percent_coverage","observed_count","expected_count") if x in valid.columns]
-        st.dataframe(valid[cols].sort_values(["location_name","datetime_utc"]),hide_index=True,width="stretch")
-        st.download_button("Download selected hourly records (CSV)",
+        left, right = st.columns(2)
+        left.download_button("Download hourly readings (CSV)",
             valid[cols].to_csv(index=False).encode("utf-8-sig"),
-            "chicago_pm25_hourly_filtered.csv","text/csv")
-        st.download_button("Download station-day completeness (CSV)",
+            "chicago_pm25_hourly_filtered.csv", "text/csv")
+        right.download_button("Download station-day coverage (CSV)",
             coverage.to_csv(index=False).encode("utf-8-sig"),
-            "chicago_pm25_hourly_coverage.csv","text/csv")
+            "chicago_pm25_hourly_coverage.csv", "text/csv")
+        st.caption("The hourly CSV includes displayed readings and UTC timestamps. "
+                   "The coverage CSV includes every selected station-day, including days with no readings.")
+        if not only_valid:
+            st.caption("With checks off, hours_valid and valid_coverage_pct in the coverage CSV "
+                       "include displayed readings with quality flags.")
+        with st.expander("Preview hourly readings"):
+            preview = valid.sort_values(["location_name", "datetime_utc"])[
+                ["location_name", "local_label", "pm25", "quality_status"]].copy()
+            preview.columns = ["Station", "Chicago time", "PM2.5 (µg/m³)", "Quality status"]
+            st.dataframe(preview, hide_index=True, width="stretch")
         if station_path.exists():
-            st.markdown("##### Stations in the team snapshot")
-            m=pd.read_csv(station_path)
-            st.dataframe(m[m.location_name.isin(stations)][["location_name","sensor_id","latitude","longitude","provider"]],
-                width="stretch",hide_index=True)
-        st.caption("Source: OpenAQ hourly aggregates. Analysis is exploratory; original JSON remains in data/hourly/raw/.")
+            with st.expander("Station coordinates and providers"):
+                m = pd.read_csv(station_path)
+                sites = m.loc[m.location_name.isin(stations),
+                              ["location_name", "sensor_id", "latitude", "longitude", "provider"]].copy()
+                sites.columns = ["Station", "Sensor ID", "Latitude", "Longitude", "Provider"]
+                st.dataframe(sites, width="stretch", hide_index=True)
 
 
-
+study_intro(frequency)
 if frequency == "Daily":
     render_daily()
 else:
