@@ -53,7 +53,8 @@ CORRELATION_SCALE = [
 
 GUIDELINE = WHO_24H_GUIDELINE
 TZ = ZoneInfo("America/Chicago")
-HOURLY_PALETTE = STATION_SERIES_COLORS
+STATION_STYLE = dict(color_discrete_map=PALETTE, category_orders={"location_name": ORDER})
+HOURLY_LABELS = {"location_name": "Station", "pm25": "Hourly PM2.5 (µg/m³)"}
 # Defaults apply to charts that do not specify a per-station map.
 px.defaults.color_discrete_sequence = STATION_SERIES_COLORS
 px.defaults.color_continuous_scale = BLUE_SCALE
@@ -320,7 +321,7 @@ def pretty_fig(fig, height=440):
     fig.update_layout(height=height, margin=dict(l=12,r=12,t=45,b=18),
                       paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='#ffffff',
                       font=dict(family='Arial', size=12, color='#24384c'),
-                      legend=dict(orientation='h', y=1.08, x=0),
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, title_text=""),
                       hovermode='x unified')
     fig.update_xaxes(showgrid=False, linecolor='#c9d4e0')
     fig.update_yaxes(showgrid=True, gridcolor='#e9eef4', zeroline=False, linecolor='#c9d4e0')
@@ -354,10 +355,11 @@ def daily_plot(data, mode, moving, show_guide):
                 marker=dict(size=5),name=s,legendgroup=s,customdata=a[['percent_coverage']].to_numpy()))
             if moving:
                 fig.add_trace(go.Scatter(x=a.date,y=a.moving_mean,name=f'{s} · 7-day',legendgroup=s,
-                    line=dict(color=PALETTE[s],dash='dot',width=2),opacity=.70,hovertemplate='%{x|%b %d}<br>7-day mean: %{y:.2f}<extra></extra>'))
-    if show_guide:
-        fig.add_hline(y=GUIDELINE, line_dash='dash', line_color='#64748b',
-                      annotation_text='WHO 24h reference', annotation_position='top left')
+                    showlegend=False, connectgaps=False,
+                    line=dict(color=PALETTE[s],dash='dot',width=2),opacity=.80,
+                    hovertemplate='%{fullData.name}: %{y:.2f} µg/m³<extra></extra>'))
+    if show_guide and mode != 'Area (stacked comparison)':
+        fig.add_hline(y=GUIDELINE, line_dash='dash', line_color='#64748b')
     fig.update_layout(barmode='group', yaxis_title='Daily PM2.5 (µg/m³)', xaxis_title='', legend_title='')
     return pretty_fig(fig, 485)
 
@@ -460,7 +462,7 @@ def style(fig, height=430):
     fig.update_layout(
         height=height, margin=dict(l=15,r=12,t=36,b=28),
         template="plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#ffffff",
-        legend=dict(orientation="h",y=1.15,x=0),
+        legend=dict(orientation="h",y=1.02,yanchor="bottom",x=0,title_text=""),
         font=dict(family="Arial",size=12,color="#24384c"), hovermode="closest",
     )
     fig.update_yaxes(gridcolor="#e9eef4")
@@ -821,15 +823,23 @@ def render_daily():
     p_over, p_calendar, p_compare, p_events, p_quality = analysis_tabs()
 
     with p_over:
-        st.subheader('Daily concentration patterns')
-        c1,c2=st.columns([2,1])
-        with c1:
-            mode=st.selectbox('Chart style',['Daily line','Dots + line','Daily bars','Daily area (independent)','Area (stacked comparison)'], key='trend_mode')
-        with c2:
-            moving=st.checkbox('Show trailing 7-calendar-day mean',value=True,disabled=mode in ['Daily bars','Area (stacked comparison)','Daily area (independent)'])
-        if mode=='Area (stacked comparison)' and len(chosen)>1:
-            st.warning('Stacked area adds monitor concentrations together. The stacked height is NOT a physical citywide PM2.5 concentration. Use Daily line for direct station comparisons.', icon='ℹ️')
-        st.plotly_chart(daily_plot(daily,mode,bool(moving and mode not in ['Daily bars','Area (stacked comparison)','Daily area (independent)']),show_guide),width="stretch")
+        with st.expander("Daily chart settings"):
+            mode = st.selectbox("Chart style", ["Daily line", "Dots + line", "Daily bars",
+                                "Daily area (independent)", "Area (stacked comparison)"], key="trend_mode")
+            is_line = mode in ("Daily line", "Dots + line")
+            moving = st.checkbox("Show trailing 7-day mean", value=False, disabled=not is_line,
+                                 key="daily_moving", help="Requires at least three observations in seven calendar days.")
+        notes = []
+        if mode == "Area (stacked comparison)":
+            st.warning("Stacked values sum station concentrations. Use Daily line for direct comparisons.")
+        elif show_guide:
+            notes.append(f"Dashed line · WHO 24-hour reference ({GUIDELINE} µg/m³)")
+        if moving and is_line:
+            notes.append("Dotted lines · trailing 7-day means")
+        st.plotly_chart(daily_plot(daily, mode, moving and is_line, show_guide),
+                        width="stretch", key="daily_trend_plot")
+        if notes:
+            st.caption("  |  ".join(notes))
         st.subheader('Station × day heatmap')
         st.plotly_chart(heatmap_by_date(daily), width="stretch")
         st.caption('Dark cells indicate higher daily values. Missing dates or hidden records remain empty, not interpolated.')
@@ -896,7 +906,8 @@ def render_daily():
     with p_compare:
         st.subheader('How do distributions differ?')
         kind=st.selectbox('Distribution chart',['Box plot','Violin plot','Histogram','ECDF'])
-        cf=dict(color='location_name',color_discrete_map=PALETTE,category_orders={'location_name':ORDER})
+        cf=dict(color='location_name',color_discrete_map=PALETTE,category_orders={'location_name':ORDER},
+                labels={'location_name':'Station','pm25':'Daily PM2.5 (µg/m³)'})
         if kind=='Box plot':
             fig=px.box(daily,x='location_name',y='pm25',points='outliers',**cf)
         elif kind=='Violin plot':
@@ -905,7 +916,8 @@ def render_daily():
             fig=px.histogram(daily,x='pm25',nbins=22,barmode='overlay',opacity=.65,**cf)
         else:
             fig=px.ecdf(daily,x='pm25',**cf)
-        fig.update_layout(xaxis_title=('Daily PM2.5 (µg/m³)' if kind in ['Histogram','ECDF'] else 'Monitor'),
+        fig.update_layout(showlegend=kind not in ('Box plot','Violin plot'),
+                          xaxis_title=('Daily PM2.5 (µg/m³)' if kind in ['Histogram','ECDF'] else 'Monitor'),
                           yaxis_title=('Daily PM2.5 (µg/m³)' if kind in ['Box plot','Violin plot'] else 'Days' if kind=='Histogram' else 'Cumulative share'))
         st.plotly_chart(pretty_fig(fig),width="stretch")
         st.subheader('Monthly mean by station')
@@ -1127,7 +1139,8 @@ def render_hourly():
         st.stop()
 
     with st.sidebar:
-        names=sorted(hourly.location_name.dropna().unique().tolist())
+        available = set(hourly.location_name.dropna())
+        names = [name for name in ORDER if name in available] + sorted(available.difference(ORDER))
         stations=st.multiselect("Monitoring stations",names,default=names)
         months=sorted(hourly.month.unique())
         chosen_month=st.selectbox("Month",["All months"]+months)
@@ -1185,40 +1198,47 @@ def render_hourly():
     p_trends, p_heat, p_compare, p_events, p_quality = analysis_tabs()
 
     with p_trends:
-        st.subheader("Hourly concentration patterns")
         mode=st.selectbox("Plot type",[
-            "Hourly line","Hourly scatter","Hourly area (single station)","Hourly histogram",
-            "Station box plot","Station violin plot","Station ECDF","24-hour mean profile",
+            "24-hour mean profile","Hourly line","Hourly scatter","Hourly area (single station)","Hourly histogram",
+            "Station box plot","Station violin plot","Station ECDF",
             "Weekday × hour heatmap","Date × hour heatmap","Calendar heatmap",
         ],key="gallery")
         if mode in ("Hourly line","Hourly scatter","Hourly area (single station)"):
             if mode=="Hourly line":
                 fig=px.line(line_data,x="datetime_utc",y="pm25",color="location_name",custom_data=["local_label"],
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"datetime_utc":"Timestamp (UTC; hover for Chicago local time)","pm25":"PM2.5 (µg/m³)","location_name":"Station"})
+                    **STATION_STYLE, labels={**HOURLY_LABELS, "datetime_utc":"Timestamp (UTC; hover for Chicago local time)","pm25":"PM2.5 (µg/m³)","location_name":"Station"})
                 fig.update_traces(connectgaps=False,hovertemplate="UTC %{x}<br>Chicago %{customdata[0]}<br>PM2.5 %{y:.2f} µg/m³<extra>%{fullData.name}</extra>")
             elif mode=="Hourly scatter":
                 fig=px.scatter(valid,x="datetime_utc",y="pm25",color="location_name",custom_data=["local_label"],
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"datetime_utc":"Timestamp (UTC)","pm25":"PM2.5 (µg/m³)"})
+                    **STATION_STYLE, labels={**HOURLY_LABELS, "datetime_utc":"Timestamp (UTC)","pm25":"PM2.5 (µg/m³)"})
             else:
                 one=st.selectbox("Area: select one station",plot_stations,key="area_station")
-                fig=px.area(line_data[line_data.location_name==one],x="datetime_utc",y="pm25",color_discrete_sequence=HOURLY_PALETTE,
+                fig=px.area(line_data[line_data.location_name==one],x="datetime_utc",y="pm25",color_discrete_sequence=[PALETTE.get(one, STATION_SERIES_COLORS[0])],
                     labels={"datetime_utc":"Timestamp (UTC)","pm25":"PM2.5 (µg/m³)"})
         elif mode in ("Hourly histogram","Station box plot","Station violin plot","Station ECDF"):
             if mode=="Hourly histogram":
                 fig=px.histogram(valid,x="pm25",color="location_name",barmode="overlay",opacity=.7,nbins=35,
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"pm25":"Hourly PM2.5 (µg/m³)"})
+                    **STATION_STYLE, labels=HOURLY_LABELS)
             elif mode=="Station box plot":
-                fig=px.box(valid,x="location_name",y="pm25",color="location_name",points="outliers",color_discrete_sequence=HOURLY_PALETTE)
+                fig=px.box(valid,x="location_name",y="pm25",color="location_name",points="outliers",**STATION_STYLE, labels=HOURLY_LABELS)
             elif mode=="Station violin plot":
                 fig=px.violin(valid,x="location_name",y="pm25",color="location_name",box=True,points=False,
-                    color_discrete_sequence=HOURLY_PALETTE)
+                    **STATION_STYLE, labels=HOURLY_LABELS)
             else:
-                fig=px.ecdf(valid,x="pm25",color="location_name",color_discrete_sequence=HOURLY_PALETTE)
+                fig=px.ecdf(valid,x="pm25",color="location_name",**STATION_STYLE, labels=HOURLY_LABELS)
         elif mode=="24-hour mean profile":
-            g=valid.groupby(["location_name","hour_local"],as_index=False).agg(mean_pm25=("pm25","mean"),n=("pm25","size"))
-            fig=px.line(g,x="hour_local",y="mean_pm25",color="location_name",markers=True,hover_data=["n"],
-                color_discrete_sequence=HOURLY_PALETTE,labels={"hour_local":"Hour of day (Chicago)","mean_pm25":"Mean hourly PM2.5 (µg/m³)"})
-            fig.update_xaxes(dtick=1)
+            clock = pd.MultiIndex.from_product([plot_stations, range(24)],
+                                               names=["location_name", "hour_local"])
+            g = (valid.groupby(["location_name", "hour_local"]).pm25
+                 .agg(mean_pm25="mean", n="size").reindex(clock).reset_index())
+            fig = px.line(g, x="hour_local", y="mean_pm25", color="location_name", markers=True,
+                          custom_data=["n"], **STATION_STYLE, labels=HOURLY_LABELS)
+            fig.update_traces(connectgaps=False, hovertemplate=(
+                "%{fullData.name} · %{x:02d}:00<br>Mean: %{y:.2f} µg/m³"
+                "<br>Readings: %{customdata[0]}<extra></extra>"))
+            fig.update_xaxes(title="Chicago local hour", tickmode="array", tickvals=list(range(0,24,2)),
+                             ticktext=[f"{h:02}:00" for h in range(0,24,2)])
+            fig.update_yaxes(title="Mean PM2.5 (µg/m³)")
         else:
             single=st.selectbox("Station for heatmap",plot_stations,key="gallery_heat_station")
             if mode=="Calendar heatmap":
@@ -1230,7 +1250,11 @@ def render_hourly():
                 fig=hourly_pivot_heatmap(valid,single,view)
         st.plotly_chart(style(fig) if mode not in ("Calendar heatmap","Date × hour heatmap","Weekday × hour heatmap") else fig,
             width="stretch",key="hourly_gallery_plot")
-        st.caption("Hourly values are means over their source time intervals. Displayed gaps mean missing or filtered observations.")
+        if mode == "24-hour mean profile":
+            st.caption("Each point averages one station’s available readings at that local hour. "
+                       "Hover for sample counts. Choose Hourly line to inspect individual peaks.")
+        else:
+            st.caption("Hourly readings cover the selected dates. Missing observations are not imputed.")
 
     with p_heat:
         st.subheader("Hourly readings by date")
@@ -1240,7 +1264,7 @@ def render_hourly():
             st.warning("No recorded valid hourly values on this date")
         else:
             fig=px.line(dd.with_time_gaps(single_day, 'datetime_utc', 'h'),x="datetime_utc",y="pm25",color="location_name",markers=True,
-                custom_data=["local_label","datetime_utc"],color_discrete_sequence=HOURLY_PALETTE,
+                custom_data=["local_label","datetime_utc"],**STATION_STYLE,
                 labels={"datetime_utc":"Timestamp (UTC; hover for Chicago local time)","pm25":"PM2.5 (µg/m³)"})
             fig.update_xaxes(dtick=3600000)
             fig.update_traces(hovertemplate="Chicago %{customdata[0]}<br>PM2.5 %{y:.2f} µg/m³<extra>%{fullData.name}</extra>")
@@ -1313,7 +1337,7 @@ def render_hourly():
             total_valid_hours=("hours_valid","sum"), expected_hours=("hours_expected","sum"),
             avg_daily_coverage=("valid_coverage_pct","mean")),hide_index=True,width="stretch")
         fig=px.line(coverage,x="date_local",y="valid_coverage_pct",color="location_name",markers=True,
-            color_discrete_sequence=HOURLY_PALETTE,labels={"date_local":"Local date","valid_coverage_pct":"Valid-hour coverage (%)"})
+            **STATION_STYLE, labels={**HOURLY_LABELS, "date_local":"Local date","valid_coverage_pct":"Valid-hour coverage (%)"})
         fig.add_hline(y=min_day_cov,line_dash="dash",line_color="#55667a")
         st.plotly_chart(style(fig),width="stretch")
         st.caption("Valid-hour coverage is calculated as count of distinct usable hourly intervals divided by "
@@ -1341,7 +1365,7 @@ def render_hourly():
                 b.metric("Mean absolute difference",f"{merged.difference.abs().mean():.2f} µg/m³")
                 c.metric("Max absolute difference",f"{merged.difference.abs().max():.2f} µg/m³")
                 compare=px.scatter(merged,x="team_daily_pm25",y="daily_mean_from_hours",color="location_name",
-                    color_discrete_sequence=HOURLY_PALETTE,labels={"team_daily_pm25":"Team daily PM2.5 (µg/m³)",
+                    **STATION_STYLE, labels={**HOURLY_LABELS, "team_daily_pm25":"Team daily PM2.5 (µg/m³)",
                     "daily_mean_from_hours":"Calculated from valid hours (µg/m³)"})
                 lo=min(merged.team_daily_pm25.min(),merged.daily_mean_from_hours.min())
                 hi=max(merged.team_daily_pm25.max(),merged.daily_mean_from_hours.max())

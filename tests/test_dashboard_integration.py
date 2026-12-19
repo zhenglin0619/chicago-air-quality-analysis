@@ -1,6 +1,7 @@
 """Exercise the public Daily/Hourly entry point offline with synthetic hourly data."""
 
 import importlib.util
+import json
 import os
 import sqlite3
 import tempfile
@@ -105,6 +106,27 @@ class IntegratedDashboardTests(unittest.TestCase):
         self.assertEqual(self.metric(hourly, "Station-days"), "3")
         self.assertTrue(any("Calendar days with readings: 2" in item.value for item in hourly.caption))
 
+    def test_station_colors_and_rolling_legend(self):
+        def traces(app):
+            return json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+
+        daily = self.app()
+        colors = {t["name"]: t["line"]["color"] for t in traces(daily)}
+        self.assertEqual(len(traces(daily)), 5)
+        daily.checkbox(key="daily_moving").check().run()
+        self.assert_ok(daily)
+        self.assertEqual(len(traces(daily)), 10)
+        self.assertEqual(sum(t.get("showlegend", True) for t in traces(daily)), 5)
+        hourly = self.hourly()
+        self.assertEqual(hourly.selectbox(key="gallery").value, "24-hour mean profile")
+        for t in traces(hourly):
+            self.assertEqual(t["line"]["color"], colors[t["name"]])
+            self.assertFalse(t["connectgaps"])
+        hourly.multiselect[0].set_value(["ALSIP"]).run()
+        hourly.selectbox(key="gallery").set_value("Hourly line").run()
+        self.assert_ok(hourly)
+        self.assertEqual(traces(hourly)[0]["line"]["color"], colors["ALSIP"])
+
     def test_daily_coverage_filter_updates_station_days(self):
         app = self.app()
         self.assertEqual(self.metric(app, 'Station-days'), '450')
@@ -138,7 +160,7 @@ class IntegratedDashboardTests(unittest.TestCase):
     def test_csv_hourly_gallery_and_station_with_no_valid_days(self):
         app = self.hourly()
         self.assertEqual(self.metric(app, 'Hourly values'), '70')
-        for chart in ('Date × hour heatmap', 'Weekday × hour heatmap', 'Calendar heatmap'):
+        for chart in app.selectbox(key="gallery").options:
             app.selectbox(key='gallery').set_value(chart).run()
             self.assert_ok(app)
         self.assertTrue(any('daily_mean_from_hours' in table.value.columns for table in app.dataframe))
