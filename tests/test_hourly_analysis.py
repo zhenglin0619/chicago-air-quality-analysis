@@ -9,8 +9,8 @@ import unittest
 import pandas as pd
 
 from chicago_air_quality.hourly_analysis import (
-    FIELDS, aligned_means, daily_windows, diurnal_profile, peak_summary,
-    reconcile, station_day_peaks, weekday_contrasts,
+    FIELDS, aligned_means, daily_windows, diurnal_profile, episode_summary, peak_summary,
+    reconcile, station_day_peaks, station_episodes, weekday_contrasts,
 )
 
 spec = importlib.util.spec_from_file_location(
@@ -185,3 +185,38 @@ class HourlyAnalysisTests(unittest.TestCase):
         self.assertEqual(summary.loc["partial", "n_ge_3x"], 1)
         self.assertEqual(summary.loc["complete", "n_ge_3x"], 0)
         self.assertEqual(summary.loc["partial", "median_gap"], 22)
+
+    def test_episode_threshold_ties_and_sensor_separation(self):
+        # Constant series equal the sensor-specific threshold at every hour.
+        runs = station_episodes(self.audit())
+        self.assertEqual(runs.threshold.tolist(), [1, 2])
+        self.assertEqual(runs.hours.tolist(), [24, 24])
+        self.assertTrue(runs.left_censored.all() and runs.right_censored.all())
+        self.assertEqual(episode_summary(runs).loc["bounded", "runs"], 0)
+
+    def test_missing_hour_splits_runs_and_censors_both_sides(self):
+        panel = self.audit()
+        panel.hours["pm25"] = panel.hours.hour_local.astype(float)
+        panel.hours.loc[panel.hours.hour_local.isin([4, 5, 6, 7]), "pm25"] = 99
+        panel.hours.drop(index=5, inplace=True)
+        runs = station_episodes(panel)
+        self.assertEqual(runs.hours.tolist(), [1, 2, 4])
+        self.assertEqual(runs.left_censored.tolist(), [False, True, False])
+        self.assertEqual(runs.right_censored.tolist(), [True, False, False])
+        self.assertEqual(episode_summary(runs).loc["bounded", "station_hours"], 4)
+
+    def test_repeated_local_hour_stays_contiguous_in_utc(self):
+        self.panel("2026-11-01")
+        panel = self.audit()
+        panel.hours["pm25"] = panel.hours.hour_local.astype(float)
+        panel.hours.loc[panel.hours.hour_local.eq(1), "pm25"] = 99
+        runs = station_episodes(panel, .95)
+        self.assertEqual(runs.hours.tolist(), [2, 2])
+        self.assertTrue(runs.bounded.all())
+        self.assertTrue((runs.end_utc - runs.start_utc).eq(pd.Timedelta(hours=2)).all())
+
+    def test_invalid_episode_quantile(self):
+        panel = self.audit()
+        for q in (0, 1, -1, float("nan")):
+            with self.subTest(q=q), self.assertRaises(ValueError):
+                station_episodes(panel, q)

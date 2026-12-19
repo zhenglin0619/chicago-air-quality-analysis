@@ -6,8 +6,8 @@ from pathlib import Path
 import pandas as pd
 
 from chicago_air_quality.hourly_analysis import (
-    daily_windows, diurnal_profile, peak_summary,
-    reconcile, station_day_peaks, weekday_contrasts,
+    daily_windows, diurnal_profile, episode_summary, peak_summary,
+    reconcile, station_day_peaks, station_episodes, weekday_contrasts,
 )
 from load_hourly_database import parse_source
 
@@ -60,6 +60,21 @@ def main():
         print(f"Largest {metric} on complete station-days (including ties)")
         winners = complete.loc[complete[metric].eq(complete[metric].max()), columns]
         print(winners.round(3).to_string(index=False) if len(winners) else "No eligible values")
+
+    for q in (.90, .95):
+        runs = station_episodes(panel, q)
+        print(f"\nStation runs at or above each sensor's winter P{q * 100:.0f}")
+        print("Bounded runs have observed non-high hours on both sides.")
+        print(episode_summary(runs).to_string())
+        bounded = runs.loc[runs.bounded]
+        for label, frame, metric in [("Longest bounded runs", bounded, "hours"),
+                                     ("Runs containing the highest peak", runs, "peak")]:
+            top = frame.loc[frame[metric].eq(frame[metric].max())].copy()
+            for key in ("start", "end"):
+                top[key] = top[key + "_utc"].dt.tz_convert("America/Chicago")
+            print(f"{label} (Chicago time, end exclusive, µg/m³)")
+            cols = ["location_name", "threshold", "start", "end", "hours", "peak", "bounded"]
+            print(top[cols].to_string(index=False) if len(top) else "No eligible runs")
 
 
 if __name__ == "__main__":

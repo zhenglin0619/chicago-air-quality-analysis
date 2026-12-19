@@ -182,3 +182,49 @@ def peak_summary(days: pd.DataFrame) -> pd.DataFrame:
             n_ge_3x=group.peak_ratio.ge(3).sum(),
         )
     return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def high_hours(panel: HourlyPanel, quantile=.90) -> pd.DataFrame:
+    """Use each sensor's empirical percentile across the observed study period."""
+    if not 0 < quantile < 1:
+        raise ValueError("Expected a quantile strictly between zero and one")
+    hours = panel.hours.sort_values(["sensor_id", "datetime_utc"]).copy()
+    hours["threshold"] = hours.groupby("sensor_id").pm25.transform("quantile", q=quantile)
+    hours["high"] = hours.pm25.ge(hours.threshold)
+    return hours
+
+
+def station_episodes(panel: HourlyPanel, quantile=.90) -> pd.DataFrame:
+    """Observed high runs per sensor. End is exclusive. Never bridge a missing hour.
+
+    Mark a boundary censored when its adjacent hour was not observed, including
+    the study edges. Only runs with both neighbors observed have known lengths.
+    """
+    hours = high_hours(panel, quantile)
+    step = pd.Timedelta(hours=1)
+    times = hours.groupby("sensor_id").datetime_utc
+    hours["left_censored"] = times.diff().ne(step)
+    hours["right_censored"] = times.diff(-1).ne(-step)
+    high = hours.loc[hours.high].copy()
+    high["run"] = high.groupby("sensor_id").datetime_utc.diff().ne(step).cumsum()
+    runs = high.groupby("run").agg(
+        sensor_id=("sensor_id", "first"), location_name=("location_name", "first"),
+        threshold=("threshold", "first"), start_utc=("datetime_utc", "first"),
+        end_utc=("datetime_utc", "last"), hours=("pm25", "size"), peak=("pm25", "max"),
+        left_censored=("left_censored", "first"), right_censored=("right_censored", "last"),
+    ).reset_index(drop=True)
+    runs["end_utc"] += step
+    runs["bounded"] = ~(runs.left_censored | runs.right_censored)
+    return runs
+
+
+def episode_summary(runs: pd.DataFrame) -> pd.DataFrame:
+    """Separate observed fragments from runs with known start and end."""
+    rows = {}
+    for label, frame in (("observed", runs), ("bounded", runs.loc[runs.bounded])):
+        lengths = frame.hours
+        rows[label] = dict(runs=len(frame), station_hours=lengths.sum(),
+                           one_hour=lengths.eq(1).sum(), two_to_five=lengths.between(2, 5).sum(),
+                           six_plus=lengths.ge(6).sum(), hours_in_six_plus=lengths[lengths.ge(6)].sum(),
+                           median_hours=lengths.median(), longest_hours=lengths.max())
+    return pd.DataFrame.from_dict(rows, orient="index")
