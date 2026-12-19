@@ -49,6 +49,7 @@ jobs:
         run: |
           docker run --rm --network none \
             --env OPENAQ_API_KEY= \
+            --env REQUIRE_DASHBOARD_TESTS=1 \
             --env MPLCONFIGDIR=/tmp/matplotlib \
             --volume "$GITHUB_WORKSPACE/data:/app/data:ro" \
             --volume "$GITHUB_WORKSPACE/tests:/app/tests:ro" \

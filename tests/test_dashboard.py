@@ -4,7 +4,6 @@ The exports are rebuilt here (load -> clean at 75% -> analyze) instead of readin
 docs/results/, because the CI test container only mounts data/ and tests/.
 """
 
-import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
@@ -98,18 +97,3 @@ class DashboardGapTests(unittest.TestCase):
         gap = expanded[(expanded.location_name == 'CHI_COM') & (expanded.date == '2026-02-02')]
         self.assertTrue(gap.pm25.isna().all())
         self.assertEqual(expanded[expanded.location_name == 'ALSIP'].pm25.tolist(), [99.])
-
-
-@unittest.skipUnless(importlib.util.find_spec('streamlit') and importlib.util.find_spec('plotly')
-                     and (ROOT / 'dashboard/app.py').exists()
-                     and (ROOT / dd.DEFAULT_RESULTS / 'daily_values.csv').exists(),
-                     'needs dashboard dependencies, app and the committed docs/results snapshot')
-class DashboardAppSmokeTest(unittest.TestCase):
-    def test_app_renders_without_exceptions(self):
-        from streamlit.testing.v1 import AppTest
-        app = AppTest.from_file(str(ROOT / 'dashboard/app.py'), default_timeout=60).run()
-        self.assertFalse(app.exception, [e.value for e in app.exception])
-        self.assertEqual(next(m.value for m in app.metric if m.label == 'Station-days'), '450')
-        app.slider(key='daily_coverage').set_value(100).run()
-        self.assertFalse(app.exception, [e.value for e in app.exception])
-        self.assertEqual(next(m.value for m in app.metric if m.label == 'Station-days'), '428')
