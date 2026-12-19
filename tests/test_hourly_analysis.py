@@ -4,6 +4,7 @@ import csv
 import importlib.util
 import io
 from pathlib import Path
+import tempfile
 import unittest
 
 import pandas as pd
@@ -47,6 +48,21 @@ class HourlyAnalysisTests(unittest.TestCase):
 
     def audit(self):
         return reconcile(self.rows, self.daily, **self.args)
+
+    def test_four_pngs_and_no_overwrite(self):
+        from chicago_air_quality.hourly_plots import save_figures
+
+        panel = self.audit()
+        panel.hours["pm25"] = 12.0 - (panel.hours.hour_local - 12).abs()
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "figures"
+            save_figures(panel, output)
+            self.assertEqual({p.name for p in output.iterdir()},
+                             {"diurnal.png", "peaks.png", "duration.png", "overlap.png"})
+            for png in output.iterdir():
+                self.assertEqual(png.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+            with self.assertRaises(FileExistsError):
+                save_figures(panel, output)
 
     def test_shared_gap_counts_once_on_calendar(self):
         self.rows = [r for r in self.rows if r[4] != 3]

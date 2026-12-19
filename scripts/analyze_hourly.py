@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hourly", type=Path, default=ROOT / "data/hourly/hourly_pm25.csv")
+    parser.add_argument("--figures", type=Path, help="Save four PNGs in a new directory")
     args = parser.parse_args()
     meta = pd.read_csv(ROOT / "data/samples/2025-12-01_2026-02-28/selected_stations.csv")
     stations = meta.set_index("sensor_id", verify_integrity=True).location_name.to_dict()
@@ -88,6 +89,15 @@ def main():
         print("Jaccard overlap | counts at lag 0, positive lag compares A(t) to B(t+lag)")
         print(same[["both", "either"]].join(table.add_prefix("lag_")).round(3).to_string())
         print("Paired hours by lag:", pairs.groupby("lag_hours").paired.first().to_dict())
+
+    if args.figures:
+        from chicago_air_quality.hourly_plots import save_figures
+
+        try:
+            save_figures(panel, args.figures)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(f"Saved four figures to {args.figures}")
 
 
 if __name__ == "__main__":
