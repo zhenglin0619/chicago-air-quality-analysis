@@ -805,10 +805,12 @@ def render_daily():
     if daily.empty:
         st.warning('No daily records match your filters. Broaden the selection or lower the displayed coverage.')
         st.stop()
+    selected = list(chosen)
     chosen = [s for s in chosen if s in set(daily.location_name)]
 
     full_dates=daily.date.nunique()
-    peak=extra.event_ranking(daily)
+    peak = extra.event_ranking(daily)
+    peak = peak.loc[peak.stations == len(selected)]
     mean=float(daily.pm25.mean())
     excluded=len(unfiltered)-len(daily)
     summary=dd.station_summary(daily,GUIDELINE)
@@ -993,24 +995,30 @@ def render_daily():
             st.caption('Pearson correlations use aligned local dates, with no missing-day imputation. Consecutive-day changes never bridge hidden or missing days. Correlation does not imply causation.')
 
     with p_events:
-        st.subheader('Find shared high days and local contrasts')
+        st.subheader("Which dates had the highest average PM2.5?")
         if peak.empty:
-            st.info('There is no date on which all selected stations report after filtering.')
+            st.info("No date has readings from every selected station at this coverage level.")
         else:
-            best=peak.iloc[0]
-            e1,e2,e3=st.columns(3)
-            e1.metric('Highest selected-station mean',f'{best.mean_pm25:.2f} µg/m³')
-            e2.metric('Date',best.date.strftime('%b %d, %Y'))
-            e3.metric('Difference on that date',f'{best.spread:.2f} µg/m³')
-            st.caption('Ranks dates with *all selected stations present*. This is not an official citywide pollution index.')
-            events=peak.head(12).copy()
-            events['date']=events['date'].dt.strftime('%Y-%m-%d')
-            st.dataframe(events[['date','mean_pm25','min_pm25','max_pm25','spread','stations']].round(2),
-                         hide_index=True,width="stretch")
-            days=sorted(daily.date.dt.date.unique())
-            highlight=st.select_slider('Explore any available day',options=days,
-                      value=best.date.date() if best.date.date() in days else days[-1],
-                      format_func=lambda x:x.strftime('%b %d, %Y'))
+            best = peak.iloc[0]
+            e1, e2, e3 = st.columns(3)
+            e1.metric("Highest daily average", f"{best.mean_pm25:.2f} µg/m³")
+            e2.metric("Peak date", best.date.strftime("%b %d, %Y"))
+            e3.metric("Station range on peak date", f"{best.spread:.2f} µg/m³",
+                      help="Highest minus lowest station reading on that date.")
+            st.caption(f"Each of the {len(selected)} selected monitors has equal weight. "
+                       f"All reported on {len(peak)} shared dates at the current coverage level. "
+                       "Values are in µg/m³.")
+            events = peak.head(12).copy()
+            events["date"] = events.date.dt.strftime("%b %d, %Y")
+            events = events.rename(columns={"date": "Date", "mean_pm25": "Average",
+                "min_pm25": "Lowest", "max_pm25": "Highest", "spread": "Range"})
+            st.dataframe(events[["Date", "Average", "Lowest", "Highest", "Range"]].round(2),
+                         hide_index=True, width="stretch")
+            days = sorted(peak.date.dt.date.unique())
+            highlight = days[0]
+            if len(days) > 1:
+                highlight = st.select_slider("Compare stations on a shared date", options=days,
+                    value=best.date.date(), format_func=lambda x: x.strftime("%b %d, %Y"))
             comparison=dd.day_comparison(daily,highlight)
             if comparison.empty:st.info('Choose another day or widen the date range for a baseline comparison.')
             else:
@@ -1026,25 +1034,61 @@ def render_daily():
                 st.caption('Dark ticks are medians of the other displayed dates for each station. This is a descriptive comparison, not a source attribution.')
 
     with p_quality:
-        st.subheader('Coverage and sensitivity')
-        st.info('The baseline analysis already applied the team’s 75% quality policy. Raising this slider only hides retained records; it does not reproduce the full cleaning decision or prove scientific validity.',icon='ℹ️')
-        sensitivity=extra.coverage_sensitivity(unfiltered,thresholds=[75,90,95,96,100])
-        left,right=st.columns([1.3,1])
-        with left:
-            fig=px.line(sensitivity,x='coverage_threshold',y='station_days',markers=True,
-                        labels={'coverage_threshold':'Minimum coverage (%)','station_days':'Displayed station-days'})
-            fig.update_traces(line_color='#347aab',marker_size=9)
-            st.plotly_chart(pretty_fig(fig,350),width="stretch")
-        with right:
-            st.dataframe(sensitivity.round(2),hide_index=True,width="stretch")
-            st.metric('Partial-coverage records in current scope',int((unfiltered.percent_coverage<100).sum()))
-            st.metric('Minimum recorded coverage',f'{unfiltered.percent_coverage.min():.0f}%')
-        fig=px.strip(unfiltered,x='date',y='percent_coverage',color='location_name',
-                     color_discrete_map=PALETTE,labels={'date':'Chicago local date','percent_coverage':'Reported coverage (%)'},
-                     category_orders={'location_name':ORDER})
-        fig.add_hline(y=coverage,line_dash='dash',line_color='#24384c',annotation_text='Current display threshold')
-        st.plotly_chart(pretty_fig(fig,380),width="stretch")
-        st.caption('Reported API observation counts are not necessarily distinct observed hours. Daily averages cannot reveal within-day pollution peaks.')
+        st.subheader("Do station rankings change with full coverage?")
+        st.caption("Both comparisons use the selected stations and dates before the coverage slider. "
+                   "A shared date requires every selected station to meet the stated minimum.")
+        def shared_dates(minimum):
+            rows = unfiltered.loc[unfiltered.percent_coverage >= minimum]
+            return (rows.pivot(index="date", columns="location_name", values="pm25")
+                    .reindex(columns=selected).dropna())
+
+        baseline = shared_dates(75)
+        matched = shared_dates(100)
+        counts = st.columns(3)
+        counts[0].metric("Shared dates · ≥75%", len(baseline))
+        counts[1].metric("Shared dates · 100%", len(matched))
+        counts[2].metric("Complete station-days", int(unfiltered.percent_coverage.eq(100).sum()),
+                         help="Counts each monitor separately, even when another monitor missed an hour.")
+        if matched.empty:
+            st.info("No shared date has full coverage. Try a wider date range or fewer stations.")
+        else:
+            ranks = pd.DataFrame(index=pd.Index(selected, name="Station"))
+            for label, frame in [("≥75%", baseline), ("100%", matched)]:
+                means = frame.mean()
+                ranks[f"Rank · {label}"] = means.rank(method="min", ascending=False).astype(int)
+                ranks[f"Mean · {label}"] = means.round(3)
+            ranks = ranks.sort_values("Rank · ≥75%").reset_index()
+            changed = ranks.loc[ranks["Rank · ≥75%"] != ranks["Rank · 100%"]]
+            if len(selected) == 1:
+                st.caption("Select another station to compare rankings.")
+            elif changed.empty:
+                st.write("Station rankings stayed the same.")
+            else:
+                st.write("Rank changes with full coverage")
+                st.write(" · ".join(f"{name} {before} → {after}" for name, before, after in
+                         changed[["Station", "Rank · ≥75%", "Rank · 100%"]].itertuples(index=False, name=None)))
+            st.dataframe(ranks, hide_index=True, width="stretch")
+            st.caption("Means in µg/m³ give each shared date equal weight. "
+                       "Ranks use unrounded means, with the highest ranked first.")
+        with st.expander("Coverage by threshold and date"):
+            sensitivity=extra.coverage_sensitivity(unfiltered,thresholds=[75,90,95,96,100])
+            left,right=st.columns([1.3,1])
+            with left:
+                fig=px.line(sensitivity,x='coverage_threshold',y='station_days',markers=True,
+                            labels={'coverage_threshold':'Minimum coverage (%)','station_days':'Displayed station-days'})
+                fig.update_traces(line_color='#347aab',marker_size=9)
+                st.plotly_chart(pretty_fig(fig,350),width="stretch")
+            with right:
+                st.dataframe(sensitivity.rename(columns={"coverage_threshold": "Min. %", "station_days": "Station-days",
+                    "hidden": "Hidden", "mean_pm25": "Mean (µg/m³)"}).round(2),hide_index=True,width="stretch")
+                st.metric('Partial-coverage records in current scope',int((unfiltered.percent_coverage<100).sum()))
+                st.metric('Minimum recorded coverage',f'{unfiltered.percent_coverage.min():.0f}%')
+            fig=px.strip(unfiltered,x='date',y='percent_coverage',color='location_name',
+                         color_discrete_map=PALETTE,labels={'date':'Chicago local date','percent_coverage':'Reported coverage (%)'},
+                         category_orders={'location_name':ORDER})
+            fig.add_hline(y=coverage,line_dash='dash',line_color='#24384c',annotation_text='Current display threshold')
+            st.plotly_chart(pretty_fig(fig,380),width="stretch")
+            st.caption('Reported API observation counts are not necessarily distinct observed hours. Daily averages cannot reveal within-day pollution peaks.')
 
     with p_compare.expander("Map and coordinates"):
         geo=metadata[metadata.location_name.isin(chosen)].merge(summary[['location_name','mean']],on='location_name',how='left')
@@ -1069,8 +1113,10 @@ def render_daily():
     with p_quality:
         st.subheader('Daily records and export')
         table=daily[['sensor_id','location_name','date_local','pm25','unit','percent_coverage','observed_count','expected_count']].copy()
-        st.dataframe(table,hide_index=True,width="stretch")
-        st.download_button('Download currently filtered observations', data=table.to_csv(index=False).encode('utf-8-sig'),
+        st.dataframe(table.rename(columns={"sensor_id": "Sensor ID", "location_name": "Station",
+            "date_local": "Local date", "pm25": "PM2.5", "unit": "Unit", "percent_coverage": "Coverage (%)",
+            "observed_count": "Observed", "expected_count": "Expected"}), hide_index=True, width="stretch")
+        st.download_button('Download filtered daily CSV', data=table.to_csv(index=False).encode('utf-8-sig'),
                            file_name='chicago_pm25_filtered.csv',mime='text/csv')
         with st.expander('Provenance and scientific limitations'):
             st.markdown('''**Source:** AirNow monitoring data through OpenAQ v3. Snapshot: December 2025–February 2026.\n\n- Data are **daily aggregates**, not an hourly PM2.5 time series.\n- All source records passed a **provisional** 75% policy; this is not regulatory certification.\n- The selected five monitoring sites are **not** a representative citywide exposure estimate.\n- Correlations are descriptive and do not prove a shared pollution source.\n- Filtering a subset of an accepted source does **not** re-run cleaning.''')

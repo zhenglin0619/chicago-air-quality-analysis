@@ -136,6 +136,34 @@ class IntegratedDashboardTests(unittest.TestCase):
 
         self.assertEqual(self.metric(app, 'Station-days'), '428')
 
+    def test_shared_dates_and_station_rank_changes(self):
+        app = self.app()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Highest daily average"), "28.18 µg/m³")
+        self.assertEqual(self.metric(app, "Peak date"), "Feb 15, 2026")
+        app.slider(key="daily_coverage").set_value(100).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Shared dates · ≥75%"), "90")
+        self.assertEqual(self.metric(app, "Shared dates · 100%"), "71")
+        self.assertEqual(self.metric(app, "Complete station-days"), "428")
+        ranks = next(t.value for t in app.dataframe if "Rank · ≥75%" in t.value.columns)
+        self.assertEqual(ranks["Rank · 100%"].tolist(), [1, 3, 2, 4, 5])
+        self.assertEqual(ranks["Station"].tolist()[1:3], ["CHI_COM", "CHI_SP"])
+        app.multiselect[0].set_value(["Cicero Liberty"]).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Shared dates · 100%"), "90")
+
+    def test_missing_selected_station_prevents_shared_event(self):
+        app = self.app()
+        day = datetime(2025, 12, 2).date()
+        app.slider[0].set_value((day, day))
+        app.slider(key="daily_coverage").set_value(100).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Shared dates · ≥75%"), "1")
+        self.assertEqual(self.metric(app, "Shared dates · 100%"), "0")
+        self.assertTrue(any("No date has readings" in item.value for item in app.info))
+        self.assertNotIn("Peak date", [item.label for item in app.metric])
+
     def test_daily_chart_gallery_and_single_station_selection(self):
         app = self.app()
         self.assertEqual(self.metric(app, 'Station-days'), '450')
