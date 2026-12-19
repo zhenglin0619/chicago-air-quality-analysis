@@ -43,6 +43,7 @@ Hourly exploration requires separately prepared data.
 | **Spatial variation** | SCHILPRK recorded approximately **40% higher** average PM2.5 concentrations than ALSIP (11.04 vs. 7.88 µg/m³). |
 | **Correlation** | Daily Pearson correlations ranged from **0.929 to 0.980** across all ten monitoring station pairs. |
 | **Hourly vs. daily** | CHI_SP recorded an hourly peak of **93.2 µg/m³** on February 26 and a daily peak of **34.8 µg/m³** on February 15. |
+| **Sustained high PM2.5** | [Runs of at least six hours](docs/results/hourly_temporal/) made up **24.9%** of P90 runs with observed boundaries and accounted for **66.3%** of their high station-hours. |
 | **Peak event** | February 15 recorded both the highest five-station daily average (28.18 µg/m³) and the largest between-station gap (13.50 µg/m³). |
 | **Completeness** | All 450 expected station-days were available, with **95.1%** achieving full hourly coverage. |
 
@@ -178,7 +179,7 @@ to investigate spatial and temporal variation in PM2.5 concentrations.
 | Method | Objective |
 | --- | --- |
 | Descriptive statistics | Compare concentration levels and distributions across stations |
-| Temporal analysis | Examine daily fluctuations and monthly differences |
+| Temporal analysis | Compare daily and monthly patterns, hourly peaks and sustained high concentrations |
 | Pearson and Spearman correlation | Evaluate relationships across monitoring stations |
 | First-difference analysis | Compare day-to-day changes across locations |
 | Event analysis | Identify extreme concentrations and unusual spatial differences |
@@ -205,7 +206,7 @@ Data quality checks are integrated throughout the pipeline.
 
 | Validation | Result |
 | --- | --- |
-| Full regression suite | 108 tests passed (local Python 3.12 environment) |
+| Full regression suite | 134 tests passed (local Python 3.12 environment) |
 | Dashboard integration and data tests | 16 tests passed |
 | Airflow DAG execution | 8 tasks completed |
 | Daily source reconciliation | 450/450 observations matched |
@@ -248,6 +249,7 @@ Open [http://localhost:8501](http://localhost:8501) in your browser.
 | Offline Docker pipeline | [Run without an API key](docs/running.md#manual-docker-pipeline) |
 | Apache Airflow | [Execute the complete DAG](docs/running.md#run-the-whole-pipeline-with-airflow) |
 | Interactive dashboard | [Dashboard setup](docs/running.md#explore-the-results-in-the-interactive-dashboard) |
+| Hourly analysis | [Explore hourly peaks, duration and overlap](docs/results/hourly_temporal/) |
 | Hourly data collection | [Prepare hourly observations](docs/hourly_pipeline.md) |
 | Automated tests | [Run validation checks](docs/running.md#automated-checks) |
 
