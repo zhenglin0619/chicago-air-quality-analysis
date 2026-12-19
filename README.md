@@ -1,9 +1,11 @@
 # Chicago Air Quality Analysis
 
-A reproducible university final project exploring how daily PM2.5 concentrations
-differ across five Chicago-area monitors and how they change together over time.
-The project connects OpenAQ data collection, a relational database, SQL analysis,
-Python visualizations, and Airflow orchestration.
+An end-to-end data pipeline for analyzing spatial and temporal patterns
+in PM2.5 concentrations across Chicago-area monitoring stations.
+
+The project integrates OpenAQ data collection, automated data quality
+validation, SQLite storage, SQL-based analysis, Apache Airflow orchestration,
+and an interactive Streamlit dashboard.
 
 **Start here:** [Findings](docs/analysis_insights.md) ·
 [Architecture](docs/architecture.md) ·
@@ -114,8 +116,7 @@ evidence. See [local outputs and version control](docs/running.md#local-outputs-
 | Exploratory analysis | Station/monthly summaries, correlations, selected-date comparisons and seven generated figures implemented |
 | Orchestration | Eight-task Airflow DAG implemented |
 | Interactive exploration | Integrated Daily/Hourly Streamlit dashboard; daily exports work immediately, hourly CSV/SQLite inputs are prepared separately |
-| Automated checks | Docker offline tests and Airflow DAG snapshot checks configured in GitHub Actions |
-| Final presentation | Still to be completed |
+| Automated checks | GitHub Actions workflows for offline regression tests, dashboard integration tests, and Airflow DAG validation |
 
 **Current results:** [the seven-figure snapshot](docs/results/winter_75_final/)
 contains the report, all seven PNG and SVG figures, CSVs and verification evidence.

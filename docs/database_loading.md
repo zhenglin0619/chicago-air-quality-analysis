@@ -130,7 +130,7 @@ November 1–7, 2026. The sample supports regression testing independently
 of the five-station winter analysis.
 
 See the [sample provenance](../data/samples/2026-11-01_2026-11-07/README.md)
-and [recorded verification results](database_validation.json).
+and [recorded verification results](validation/database_validation.json).
 
 All three sensors have seven dates. The existing four review cases remain:
 three November 1 DST coverage inconsistencies and CHI_SP's November 3 partial

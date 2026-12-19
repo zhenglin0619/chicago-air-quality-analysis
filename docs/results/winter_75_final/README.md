@@ -44,4 +44,4 @@ plot checks, and `provenance.json` for input, code and generated-output hashes.
 The generated-code hashes include the report readiness wording correction.
 
 Future runs should write to a fresh local working directory, not overwrite this
-snapshot. SVGs are provided for reuse in the final presentation.
+snapshot. SVG files are provided for scalable visualization and reuse.
