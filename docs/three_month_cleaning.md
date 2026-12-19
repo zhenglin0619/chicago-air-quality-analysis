@@ -134,20 +134,38 @@ To make a fresh live collection, use your own key and a new output directory:
 docker run --rm --env-file .env -v "${PWD}/data:/app/data" chicago-air-quality python scripts/collect_three_months.py --start 2025-12-01 --end 2026-02-28 --sensors 2933 2070 2934 3277 2087664 --output-dir data/raw/three_month_validation/new_run
 ```
 
-To reproduce PR #5's comparison, retrieve its pinned source without merging it:
+## Reproduce the Completeness Check
+
+The completeness check uses a measurement export generated
+from the saved API responses. This export is created on demand
+and does not need to be stored separately in version control.
+
+### 1. Regenerate measurement exports
+
+From the repository root, run the following command with a fresh
+output directory:
 
 ```powershell
-git fetch origin fix/completeness-and-fetch-safety
-New-Item -ItemType Directory -Force data/raw/pr5_reference | Out-Null
-git archive --format=tar --output=data/raw/pr5_reference/source.tar de99b286805bf5ff22b5d188b92638be60e10946 scripts/check_completeness.py
-tar -xf data/raw/pr5_reference/source.tar -C data/raw/pr5_reference
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/collect_three_months.py --start 2025-12-01 --end 2026-02-28 --sensors 2933 2070 2934 3277 2087664 --replay data/samples/2025-12-01_2026-02-28 --output-dir data/raw/winter_replay
 ```
+
+### 2. Run the completeness check
 
 ```powershell
-docker run --rm --network none -v "${PWD}/data:/app/data" -v "${PWD}/data/raw/pr5_reference/scripts/check_completeness.py:/app/scripts/check_completeness.py:ro" chicago-air-quality python scripts/check_completeness.py --input data/samples/2025-12-01_2026-02-28/daily_measurements.csv --stations data/samples/2025-12-01_2026-02-28/selected_stations.csv --sensors 2933 2070 2934 3277 2087664 --date-from 2025-12-01 --date-to 2026-02-28 --min-coverage 75 --output-dir data/cleaning/three_month/pr5_75
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/check_completeness.py --input data/raw/winter_replay/daily_measurements.csv --stations data/raw/winter_replay/selected_stations.csv --sensors 2933 2070 2934 3277 2087664 --date-from 2025-12-01 --date-to 2026-02-28 --min-coverage 75 --output-dir data/cleaning/winter_completeness_75
 ```
 
-The primary threshold follows the team's existing completeness convention, but
-formal team agreement on the final scientific quality policy remains separate.
-Further changes in scope or quality policy should be reviewed with the team.
-No DAG, statistical analysis, figures or slides are included in this work.
+For a stricter comparison, repeat the second command with
+`--min-coverage 100` and a separate output directory.
+
+Both commands operate offline using the saved source evidence.
+Generated outputs remain in Git-ignored working directories.
+
+## Coverage Policy
+
+The primary analysis uses a 75% minimum coverage threshold
+together with additional quality checks. A separate 100%
+coverage policy supports sensitivity analysis.
+
+Historical validation records and the original implementation
+are preserved in the [v1.0.0 release](https://github.com/zhenglin0619/chicago-air-quality-analysis/releases/tag/v1.0.0).
