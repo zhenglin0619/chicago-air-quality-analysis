@@ -328,7 +328,7 @@ the OpenAQ pipeline, SQLite database, Airflow workflow and Streamlit dashboard.
 to GitHub Actions and [reorganized the pipeline](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/11)
 into an installable Python package with documented data contracts.
 
-After the course submission, Zhenglin extended the project in four releases.
+After the course submission, Zhenglin extended the project in five releases.
 
 | Release | Contribution |
 | --- | --- |
@@ -336,6 +336,7 @@ After the course submission, Zhenglin extended the project in four releases.
 | [v1.2.0](docs/results/coverage_sensitivity/) | Used matched dates and a moving-block bootstrap to examine how incomplete coverage affected station rankings. Two stations switched places when the comparison narrowed from 90 to 71 dates. |
 | [v1.3.0](docs/results/hourly_temporal/) | Reconciled 10,777 hourly readings against 450 station-day averages and measured how long high concentrations lasted and how often they coincided across monitors. |
 | [v1.4.0](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/32) | Redesigned the Streamlit dashboard and added interactive comparisons of station rankings, simultaneous high readings and episode duration. |
+| [v1.5.0](https://github.com/zhenglin0619/chicago-air-quality-analysis/releases/tag/v1.5.0) | Deployed a [public Streamlit dashboard](https://chicago-air-quality-analysis.streamlit.app/) for exploring and exporting 450 daily observations. Added an integration test to verify that the demo uses only the bundled data. |
 
 ## Data Attribution
 
