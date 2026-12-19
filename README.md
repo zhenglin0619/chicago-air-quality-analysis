@@ -14,10 +14,11 @@ An end-to-end data pipeline analyzing Chicago-area PM2.5 patterns
 through automated ingestion, statistical analysis, and interactive visualization.
 
 [Key Findings](#key-findings) ·
-[Dashboard](docs/running.md#explore-the-results-in-the-interactive-dashboard) ·
+[Dashboard](#dashboard-preview) ·
 [Architecture](docs/architecture.md) ·
 [Quick Start](#quick-start) ·
-[Documentation](docs/README.md)
+[Documentation](docs/README.md) ·
+[Contributions](#project-history--contributions)
 
 ## Overview
 
@@ -47,7 +48,16 @@ Hourly exploration requires separately prepared data.
 | **Peak event** | February 15 recorded both the highest five-station daily average (28.18 µg/m³) and the largest between-station gap (13.50 µg/m³). |
 | **Completeness** | All 450 expected station-days were available, with **95.1%** achieving full hourly coverage. |
 
-![Daily PM2.5 concentrations across five Chicago-area monitoring stations](docs/results/winter_75_final/daily_timeseries.png)
+### Dashboard preview
+
+Explore daily PM2.5 across five monitors without an API key. Filter by station,
+date or hourly coverage to see how the daily trends change.
+
+![Daily Streamlit view with station filters, 450 station-days and PM2.5 trends across 90 days](docs/images/dashboard-daily.png)
+
+[Run the dashboard](#launch-the-interactive-dashboard) ·
+[View daily trends by station](docs/results/winter_75_final/daily_timeseries.png) ·
+[Explore hourly peaks and duration](docs/results/hourly_temporal/)
 
 ### How sensitive are station rankings to missing hours?
 
@@ -299,11 +309,21 @@ Daily averages may obscure short-duration pollution events.
 
 ## Project History & Contributions
 
-This project originated as a collaborative project
-for Northwestern University's MLDS-400 course.
+The [original release](https://github.com/zhenglin0619/chicago-air-quality-analysis/releases/tag/v1.0.0)
+was a team project for Northwestern University’s MLDS-400 course. The team built
+the OpenAQ pipeline, SQLite database, Airflow workflow and Streamlit dashboard.
 
-The original team submission is preserved in the
-[v1.0.0 release](https://github.com/zhenglin0619/chicago-air-quality-analysis/releases/tag/v1.0.0).
+**Zhenglin Wang** added [Docker builds and offline tests](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/10)
+to GitHub Actions and [reorganized the pipeline](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/11)
+into an installable Python package with documented data contracts.
+
+After the course submission, Zhenglin extended the project in three releases.
+
+| Release | Contribution |
+| --- | --- |
+| [v1.1.0](https://github.com/zhenglin0619/chicago-air-quality-analysis/pull/24) | Removed duplicate test data and added a regression test that regenerates the completeness export from archived OpenAQ responses. |
+| [v1.2.0](docs/results/coverage_sensitivity/) | Used matched dates and a moving-block bootstrap to examine how incomplete coverage affected station rankings. Two stations switched places when the comparison narrowed from 90 to 71 dates. |
+| [v1.3.0](docs/results/hourly_temporal/) | Reconciled 10,777 hourly readings against 450 station-day averages and measured how long high concentrations lasted and how often they coincided across monitors. |
 
 ## Data Attribution
 
