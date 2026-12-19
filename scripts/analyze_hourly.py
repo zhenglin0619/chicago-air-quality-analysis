@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from chicago_air_quality.hourly_analysis import diurnal_profile, reconcile
+from chicago_air_quality.hourly_analysis import daily_windows, diurnal_profile, reconcile, weekday_contrasts
 from load_hourly_database import parse_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,16 @@ def main():
     print("\nChicago local hour | equally weighted five-station means (µg/m³)")
     print("full_mean uses complete dates only. without_max omits one maximum per hour.")
     print(diurnal_profile(panel).round(3).to_string())
+
+    print("\nLocal windows [07,10), [14,17), [18,21). Gaps subtract afternoon (µg/m³).")
+    print("Weekday minus weekend | exploratory 95% weekly bootstrap, 10000 draws, seed 42")
+    for full, label in [(False, "All nine hours aligned"), (True, "Full dates only")]:
+        days = daily_windows(panel, full_days=full)
+        summary = days.groupby("weekend").mean()
+        summary.insert(0, "dates", days.groupby("weekend").size())
+        print(label)
+        print(summary.rename(index={False: "Mon-Fri", True: "Sat-Sun"}).round(3).to_string())
+        print(weekday_contrasts(days).round(3).to_string())
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from .sensitivity import build_samples
@@ -102,3 +103,53 @@ def diurnal_profile(panel: HourlyPanel) -> pd.DataFrame:
     counts = ["dates", "full_dates"]
     result[counts] = result[counts].fillna(0).astype(int)
     return result
+
+
+def daily_windows(panel: HourlyPanel, *, full_days=False) -> pd.DataFrame:
+    """One row per Chicago date with all nine aligned hours. Holidays follow weekday."""
+    aligned = aligned_means(panel)
+    if full_days:
+        aligned = aligned.loc[aligned.complete_day]
+    clock = aligned.groupby(["date_local", "hour_local"]).pm25.mean().unstack()
+    # Exploratory windows chosen after inspecting the pooled diurnal profile.
+    windows = {"morning": [7, 8, 9], "afternoon": [14, 15, 16], "evening": [18, 19, 20]}
+    values = pd.DataFrame({
+        name: clock.reindex(columns=hours).mean(axis=1, skipna=False)
+        for name, hours in windows.items()
+    }).dropna()
+    values["morning_gap"] = values.morning - values.afternoon
+    values["evening_gap"] = values.evening - values.afternoon
+    values["weekend"] = values.index.dayofweek >= 5
+    return values
+
+
+def weekday_contrasts(days: pd.DataFrame, *, draws=10000, seed=42) -> pd.DataFrame:
+    """Weekday minus weekend differences of within-date gaps, weighted by date.
+
+    Resample observed Monday-Sunday clusters (including partial weeks) jointly
+    for both groups. Report sensitivity to deleting each week in turn.
+    """
+    if days.empty or not days.index.is_unique:
+        raise ValueError("Expected one record per eligible date")
+    week = days.index.to_period("W-SUN")
+    groups = days.groupby([week, "weekend"])
+    counts = groups.size().unstack(fill_value=0).reindex(columns=[False, True], fill_value=0)
+    n = counts.to_numpy(dtype=float)
+    if (n > 0).sum(axis=0).min() < 2:
+        raise ValueError("Need weekdays and weekends in at least two weeks each")
+    weights = np.random.default_rng(seed).multinomial(len(n), np.full(len(n), 1 / len(n)), draws)
+    denominators = weights @ n
+    if (denominators == 0).any():
+        raise ValueError("A weekly bootstrap draw lacks a day type")
+    rows = {}
+    for gap in ("morning_gap", "evening_gap"):
+        sums = groups[gap].sum().unstack(fill_value=0).reindex_like(counts).to_numpy()
+        means = sums.sum(axis=0) / n.sum(axis=0)
+        boot = (weights @ sums) / denominators
+        low, high = np.quantile(boot[:, 0] - boot[:, 1], [.025, .975])
+        omitted = (sums.sum(axis=0) - sums) / (n.sum(axis=0) - n)
+        contrasts = omitted[:, 0] - omitted[:, 1]
+        rows[gap] = dict(weeks=len(n), weekday=means[0], weekend=means[1],
+                         difference=means[0] - means[1], lower=low, upper=high,
+                         omit_week_min=contrasts.min(), omit_week_max=contrasts.max())
+    return pd.DataFrame.from_dict(rows, orient="index")

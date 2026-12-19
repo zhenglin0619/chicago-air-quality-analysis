@@ -8,7 +8,7 @@ import unittest
 
 import pandas as pd
 
-from chicago_air_quality.hourly_analysis import FIELDS, aligned_means, diurnal_profile, reconcile
+from chicago_air_quality.hourly_analysis import FIELDS, aligned_means, daily_windows, diurnal_profile, reconcile, weekday_contrasts
 
 spec = importlib.util.spec_from_file_location(
     "loader", Path(__file__).resolve().parents[1] / "scripts/load_hourly_database.py")
@@ -118,3 +118,40 @@ class HourlyAnalysisTests(unittest.TestCase):
         self.assertEqual(row.p90, 4.5)
         self.assertEqual(row.without_max, 3.0)
         self.assertEqual(row.full_mean, row.mean_pm25)
+
+    def test_window_requires_all_nine_hours(self):
+        self.rows.pop(8)
+        self.daily.loc[0, ["observed_count", "percent_coverage"]] = [23, 96]
+        self.assertTrue(daily_windows(self.audit()).empty)
+
+    def test_gap_outside_windows_only_affects_full_day_sample(self):
+        self.rows.pop(2)
+        self.daily.loc[0, ["observed_count", "percent_coverage"]] = [23, 96]
+        panel = self.audit()
+        row = daily_windows(panel).iloc[0]
+        self.assertTrue(row.weekend)
+        self.assertEqual(row.morning_gap, 0)
+        self.assertTrue(daily_windows(panel, full_days=True).empty)
+
+    def test_windows_use_local_interval_starts(self):
+        self.panel("2026-02-16")
+        self.rows = [r[:5] + (float(r[4]),) + r[6:] for r in self.rows]
+        self.daily["pm25"] = 11.5
+        row = daily_windows(self.audit()).iloc[0]
+        self.assertFalse(row.weekend)
+        self.assertEqual((row.morning, row.afternoon, row.evening), (8, 15, 19))
+        self.assertEqual((row.morning_gap, row.evening_gap), (-7, 4))
+
+    def test_unequal_week_sizes_preserve_date_weights(self):
+        dates = pd.to_datetime(["2026-02-02", "2026-02-03", "2026-02-08",
+                                "2026-02-09", "2026-02-15"])
+        days = pd.DataFrame(dict(weekend=dates.dayofweek >= 5, morning_gap=[1, 1, 0, 7, 2],
+                                 evening_gap=[2, 2, 2, 2, 2]), index=dates)
+        result = weekday_contrasts(days, draws=500)
+        self.assertEqual(result.loc["morning_gap", "difference"], 2)
+        self.assertEqual(result.loc["morning_gap", "omit_week_min"], 1)
+        self.assertEqual(result.loc["morning_gap", "omit_week_max"], 5)
+        self.assertEqual(result.loc["evening_gap", "upper"], 0)
+        pd.testing.assert_frame_equal(result, weekday_contrasts(days.iloc[::-1], draws=500))
+        with self.assertRaisesRegex(ValueError, "two weeks"):
+            weekday_contrasts(days.iloc[:3])
