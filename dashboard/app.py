@@ -708,7 +708,10 @@ def hourly_events(valid, stations):
 # ---------------------------------------------------------------------------
 # One unified user-facing Daily / Hourly selector; no Streamlit pages required.
 # ---------------------------------------------------------------------------
-st.set_page_config(page_title="Chicago Air Quality | Daily & Hourly", page_icon="🌫️",
+# Only the dedicated launcher sets this flag. Widget state cannot change it.
+PUBLIC_DEMO = globals().get("PUBLIC_DEMO", False)
+page_title = "Chicago Air Quality | Daily PM2.5" if PUBLIC_DEMO else "Chicago Air Quality | Daily & Hourly"
+st.set_page_config(page_title=page_title, page_icon="🌫️",
                    layout="wide", initial_sidebar_state="expanded")
 # UI theme is local to this dashboard; no changes to the team's Streamlit configuration.
 st.markdown("""
@@ -820,19 +823,30 @@ def analysis_tabs():
 
 with st.sidebar:
     st.subheader("Explore PM2.5")
-    frequency = st.selectbox("Data frequency", ("Daily", "Hourly"), key="data_frequency",
-                             help="Daily uses the published results. Hourly needs a local CSV or SQLite database.")
+    if PUBLIC_DEMO:
+        frequency = "Daily"
+        st.caption("Daily observations · Winter 2025–26")
+        st.markdown("[Hourly findings](https://github.com/zhenglin0619/chicago-air-quality-analysis/"
+                    "tree/v1.4.0/docs/results/hourly_temporal) · "
+                    "[Source code](https://github.com/zhenglin0619/chicago-air-quality-analysis)")
+    else:
+        frequency = st.selectbox("Data frequency", ("Daily", "Hourly"), key="data_frequency",
+                                 help="Daily uses the published results. Hourly needs a local CSV or SQLite database.")
 
 
 def render_daily():
     # Centralized filters. Every analytic panel uses the same selected, filtered daily rows.
     with st.sidebar:
-        with st.expander("Data source", expanded=False):
-            results_dir = path_from_repo(st.text_input('Daily analysis output folder',
-                str(dd.DEFAULT_RESULTS), key='daily_results'))
-            station_path = path_from_repo(st.text_input('Station metadata CSV',
-                str(dd.DEFAULT_STATIONS), key='station_metadata'))
-            st.caption('Defaults use the committed winter results. Select another verified analysis run to explore it.')
+        if PUBLIC_DEMO:
+            results_dir = ROOT / dd.DEFAULT_RESULTS
+            station_path = ROOT / dd.DEFAULT_STATIONS
+        else:
+            with st.expander("Data source", expanded=False):
+                results_dir = path_from_repo(st.text_input('Daily analysis output folder',
+                    str(dd.DEFAULT_RESULTS), key='daily_results'))
+                station_path = path_from_repo(st.text_input('Station metadata CSV',
+                    str(dd.DEFAULT_STATIONS), key='station_metadata'))
+                st.caption('Defaults use the committed winter results. Select another verified analysis run to explore it.')
         if not (results_dir/'daily_values.csv').is_file() or not station_path.is_file():
             st.error('Missing daily_values.csv or station metadata. Check Data source paths.')
             st.stop()

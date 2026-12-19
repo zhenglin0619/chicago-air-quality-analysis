@@ -148,7 +148,7 @@ columns if Excel shows `####`; do not edit the source snapshot to fix display is
 
 ## Explore the results in the interactive dashboard
 
-The single Streamlit entry point, `dashboard/app.py`, has a **Daily / Hourly**
+The local Streamlit entry point, `dashboard/app.py`, has a **Daily / Hourly**
 selector. Daily reads verified CSV exports and works straight after cloning with
 the committed `docs/results/winter_75_final/` snapshot. Hourly reads an optional local
 CSV or SQLite table prepared by [the hourly pipeline](hourly_pipeline.md).
@@ -190,6 +190,25 @@ wait for installation to succeed before running Streamlit. Its first-run
 Then open http://localhost:8501. To view your own daily run, open **Data source**
 in the sidebar and set **Daily analysis output folder** to e.g.
 `data/workflow/analysis`, or to an Airflow run's analysis folder.
+
+### Preview or host the daily demo
+
+For a shared demo, use **`dashboard/public.py`**. It reads the bundled winter
+snapshot and station metadata. Visitors can filter and export daily records.
+The sidebar links to the published hourly findings. The local entry point
+`dashboard/app.py` also accepts custom server file paths and is for trusted use.
+
+From the repository root with Python 3.12 in a virtual environment, run
+
+```bash
+python -m pip install -r dashboard/requirements.txt
+python -m streamlit run dashboard/public.py
+```
+
+On Streamlit Community Cloud, select the branch containing the demo, set the
+main file path to `dashboard/public.py` and choose Python 3.12. Leave secrets
+empty. The demo needs neither an OpenAQ key nor a local database. Check that
+the default view shows 450 station-days and that 100% coverage leaves 428.
 
 ### Explore the five tabs
 
