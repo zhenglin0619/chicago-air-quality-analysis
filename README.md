@@ -13,6 +13,7 @@
 An end-to-end data pipeline analyzing Chicago-area PM2.5 patterns
 through automated ingestion, statistical analysis, and interactive visualization.
 
+**[Live Demo](https://chicago-air-quality-analysis.streamlit.app/)** ·
 [Key Findings](#key-findings) ·
 [Dashboard](#dashboard-preview) ·
 [Architecture](docs/architecture.md) ·
@@ -50,13 +51,17 @@ Hourly exploration requires separately prepared data.
 
 ### Dashboard preview
 
-Explore 90 days of PM2.5 readings from five Chicago-area monitors without an API key.
+[Open the daily dashboard](https://chicago-air-quality-analysis.streamlit.app/) to explore 90 days of PM2.5 readings
+from five Chicago-area monitors without an API key.
 In **Events**, find the day with the highest five-station average. In **Quality & export**,
-see why two stations switch places when all five must report every hour.
+compare station rankings before and after restricting the analysis to dates with full coverage.
 
-![Daily Streamlit view with station filters, 450 station-days and PM2.5 trends across 90 days](docs/images/dashboard-daily.png)
+[![Local daily view with station filters, 450 station-days and PM2.5 trends across 90 days](docs/images/dashboard-daily.png)](https://chicago-air-quality-analysis.streamlit.app/)
 
-[Run the dashboard](#launch-the-interactive-dashboard) ·
+The public demo shows daily data. To explore hourly readings interactively,
+run the full dashboard locally with separately prepared hourly data.
+
+[Run locally](#launch-the-interactive-dashboard) ·
 [Dashboard guide](docs/running.md#explore-the-results-in-the-interactive-dashboard) ·
 [View daily trends by station](docs/results/winter_75_final/daily_timeseries.png) ·
 [Explore hourly peaks and duration](docs/results/hourly_temporal/)
