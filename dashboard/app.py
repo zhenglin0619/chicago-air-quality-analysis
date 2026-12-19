@@ -667,12 +667,12 @@ st.markdown("""
 [data-testid="stSidebar"] h2,
 [data-testid="stSidebar"] h3 { color: #113f68; }
 .hero {
-  background: linear-gradient(110deg, #103f63 0%, #1B77B0 55%, #82bada 100%);
+  background: linear-gradient(110deg, #103f63 0%, #145e89 55%, #126b80 100%);
   border: 1px solid rgba(198,226,245,.95);
   color: white;
   padding: 1.25rem 1.6rem;
   border-radius: 16px;
-  margin-bottom: 1.35rem;
+  margin-bottom: .25rem;
   box-shadow: 0 8px 23px rgba(27,119,176,.12);
 }
 .hero h1 { margin: 0 0 .25rem 0; color: white; font-size: 1.7rem; font-weight: 700; }
@@ -724,18 +724,39 @@ st.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
+def show_daily():
+    st.session_state["data_frequency"] = "Daily"
+
+
+def study_intro(view):
+    st.markdown(
+        f'<div class="hero"><h1>Chicago area · {view} PM2.5</h1>'
+        '<p>PM2.5 refers to airborne particles about 2.5 micrometers '
+        'or smaller in diameter. Monitors report their concentration in micrograms per cubic meter (µg/m³).</p></div>',
+        unsafe_allow_html=True,
+    )
+    with st.expander("Winter 2025–26 · Where are the five Chicago-area monitors?"):
+        st.write(
+            "The winter study follows five AirNow monitors from December 1, 2025 "
+            "through February 28, 2026. SCHILPRK is the northernmost site and "
+            "ALSIP the southernmost. CHI_SP, Cicero Liberty and CHI_COM lie between them."
+        )
+        station_map = ROOT / "docs/results/winter_75_final/station_map.png"
+        if station_map.is_file():
+            st.image(str(station_map), width=460,
+                     caption="Full winter means from the daily study. Filters do not change this map.")
+        st.caption("Source: AirNow via OpenAQ. All dates and hours use Chicago local time.")
+
+
 with st.sidebar:
-    st.markdown("### 🌫️ Chicago Air Quality")
+    st.subheader("Explore PM2.5")
     frequency = st.selectbox("Data frequency", ("Daily", "Hourly"), key="data_frequency",
-                             help="Switch time resolution while keeping all analysis sections.")
-    st.caption("Blue / White theme")
+                             help="Daily uses the published results. Hourly needs a local CSV or SQLite database.")
 
 
 def render_daily():
     # Centralized filters. Every analytic panel uses the same selected, filtered daily rows.
     with st.sidebar:
-        st.title('🌫️ Chicago Air Quality')
-        st.caption('Interactive analysis · five area monitors')
         with st.expander("Data source", expanded=False):
             results_dir = path_from_repo(st.text_input('Daily analysis output folder',
                 str(dd.DEFAULT_RESULTS), key='daily_results'))
@@ -765,7 +786,6 @@ def render_daily():
         show_guide = st.toggle(f'WHO 2021 24-hour reference ({GUIDELINE} µg/m³)',value=True)
         st.caption('Daily averages only. Hourly observation *counts* are not hourly PM2.5 time series.')
 
-    st.markdown('<div class="hero"><h1>Chicago Air Quality Analytics</h1><p>Explore daily PM2.5 • December 2025 – February 2026 • Five verified Chicago-area monitors</p></div>', unsafe_allow_html=True)
     if not chosen:
         st.info('Select at least one station in the sidebar.')
         st.stop()
@@ -1053,8 +1073,6 @@ def render_hourly():
     # The pipeline creates these relative-path artifacts on each collaborator's
     # machine. No personal absolute path and no secrets are part of the dashboard.
     with st.sidebar:
-        st.title("🕒 Hourly Explorer")
-        st.caption("Actual OpenAQ hourly values · Chicago local time")
         with st.expander('Data source', expanded=False):
             source_choice = st.selectbox('Hourly data source', ['Auto', 'CSV', 'SQLite'], key='hourly_source')
             hourly_path = path_from_repo(st.text_input('Hourly CSV', 'data/hourly/hourly_pm25.csv', key='hourly_csv'))
@@ -1084,12 +1102,16 @@ def render_hourly():
 
     if not data_path.is_file() or (source == 'SQLite' and not has_hourly_table):
         st.warning("Hourly data has not been prepared for this checkout.")
-        st.caption('From the repository root, download the hourly CSV:')
-        st.code('python scripts/fetch_hourly_for_dashboard.py', language='bash')
-        st.caption('The CSV can be explored directly. To also import it into the existing daily database:')
-        st.code('python scripts/load_hourly_database.py --csv data/hourly/hourly_pm25.csv --database data/workflow/air_quality.sqlite3', language='bash')
-        st.caption('Create the daily database first using docs/hourly_pipeline.md. If you choose different output paths, select them under Data source.')
-        st.caption("A local .env with their own OpenAQ API key is required to fetch the hours. The Daily view works without one.")
+        st.button("Explore daily data", on_click=show_daily, key="back_to_daily")
+        with st.expander("Set up hourly data locally"):
+            st.write("Set OPENAQ_API_KEY in your environment or local .env file. "
+                     "Run this command from the repository root to download the hourly CSV.")
+            st.code("python scripts/fetch_hourly_for_dashboard.py", language="bash")
+            st.write("Choose CSV under Data source and reload. For SQLite, first create the "
+                     "daily database as described in docs/hourly_pipeline.md, then run")
+            st.code("python scripts/load_hourly_database.py --csv data/hourly/hourly_pm25.csv "
+                    "--database data/workflow/air_quality.sqlite3", language="bash")
+            st.caption("If you used custom paths, update them under Data source.")
         st.stop()
     try:
         if source == "SQLite":
@@ -1146,7 +1168,6 @@ def render_hourly():
     plot_stations = [s for s in stations if s in set(valid.location_name)]
     line_data = dd.with_time_gaps(valid, 'datetime_utc', 'h')
 
-    st.markdown('<div class="hero"><h1>Chicago Air Quality · Hourly Explorer</h1><p>Real hourly PM2.5 · Station and month exploration · America/Chicago local-time interpretation</p></div>',unsafe_allow_html=True)
     metrics=st.columns(5)
     metrics[0].metric("Hourly values",f"{len(valid):,}")
     metrics[1].metric("Mean hourly (µg/m³)", f"{valid.pm25.mean():.1f}", help="Mean of displayed hourly PM2.5 measurements.")
@@ -1351,6 +1372,7 @@ def render_hourly():
 
 
 
+study_intro(frequency)
 if frequency == "Daily":
     render_daily()
 else:

@@ -84,6 +84,17 @@ class IntegratedDashboardTests(unittest.TestCase):
         return self.app(data_frequency='Hourly', hourly_source=source,
                         hourly_csv=str(self.csv), hourly_database=str(self.database), **state)
 
+    def test_study_intro_and_daily_fallback(self):
+        app = self.app(data_frequency="Hourly", hourly_source="CSV",
+                       hourly_csv=str(self.csv.parent / "missing.csv"))
+        self.assertTrue(any("Hourly PM2.5" in item.value for item in app.markdown))
+        self.assertTrue(any("five Chicago-area monitors" in item.label for item in app.expander))
+        app.button(key="back_to_daily").click().run()
+        self.assert_ok(app)
+        self.assertEqual(app.selectbox(key="data_frequency").value, "Daily")
+        self.assertTrue(any("Daily PM2.5" in item.value for item in app.markdown))
+        self.assertEqual(self.metric(app, "Station-days"), "450")
+
     def test_daily_coverage_filter_updates_station_days(self):
         app = self.app()
         self.assertEqual(self.metric(app, 'Station-days'), '450')
