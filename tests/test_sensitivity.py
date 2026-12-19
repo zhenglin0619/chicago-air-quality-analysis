@@ -156,3 +156,18 @@ class CoverageTests(unittest.TestCase):
         for lag in (0, -1, 1.5, True):
             with self.subTest(lag=lag), self.assertRaises(ValueError):
                 lag_diagnostics(samples, "A", "B", lags=(lag,))
+
+    def test_coverage_figure_uses_selected_pair(self):
+        from io import BytesIO
+        from chicago_air_quality.sensitivity_plot import coverage_figure
+
+        rows = pd.concat([self.data] * 6, ignore_index=True)
+        rows["date_local"] = pd.date_range("2026-01-01", periods=12).repeat(2)
+        self.options["end"] = "2026-01-12"
+        samples = build_samples(rows, **self.options)
+        figure = coverage_figure(samples, "B", "A")
+        self.assertTrue(any("B minus A" in text.get_text() for text in figure.texts))
+        self.assertEqual(len(figure.axes[0].lines), 2)
+        output = BytesIO()
+        figure.savefig(output, format="png", dpi=72)
+        self.assertTrue(output.getvalue().startswith(b"\x89PNG"))

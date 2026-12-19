@@ -14,7 +14,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--left", default="CHI_SP")
     parser.add_argument("--right", default="CHI_COM")
+    parser.add_argument("--figure", type=Path, help="Write a new winter comparison PNG")
     args = parser.parse_args()
+    if args.figure and args.figure.suffix.lower() != ".png":
+        parser.error("--figure expects a .png file")
     root = Path(__file__).resolve().parents[1]
     daily = pd.read_csv(root / "docs/results/winter_75_final/daily_values.csv")
     meta = pd.read_csv(root / "data/samples/2025-12-01_2026-02-28/selected_stations.csv")
@@ -35,6 +38,15 @@ def main():
     print(pairs.round(4).to_string(index=False))
     print("Fixed-panel daily peaks in µg/m³")
     print(peak_dates(samples).round(4).to_string(index=False))
+
+    if args.figure:
+        from chicago_air_quality.sensitivity_plot import coverage_figure
+
+        fig = coverage_figure(samples, args.left, args.right)
+        args.figure.parent.mkdir(parents=True, exist_ok=True)
+        with args.figure.open("xb") as output:
+            fig.savefig(output, format="png", dpi=180)
+        print(f"Saved {args.figure}")
 
 
 if __name__ == "__main__":
