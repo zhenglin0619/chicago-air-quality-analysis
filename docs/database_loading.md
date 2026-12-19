@@ -14,7 +14,7 @@ Start Docker Desktop first. No API key or network access is needed for the impor
 
 ```powershell
 docker build -t chicago-air-quality .
-docker run --rm --network none -v "${PWD}/tests:/app/tests:ro" -v "${PWD}/data:/app/data" chicago-air-quality python scripts/load_database.py --measurements tests/fixtures/database/daily_pm25.csv --metadata tests/fixtures/database/selected_stations.csv --sensors 2933 2934 12023512 --date-from 2026-11-01 --date-to 2026-11-07 --source-reference sample-validation-ced61d7 --report data/database/import_report.json
+docker run --rm --network none -v "${PWD}/data:/app/data" chicago-air-quality python scripts/load_database.py --measurements data/samples/2026-11-01_2026-11-07/daily_pm25.csv --metadata data/samples/2026-11-01_2026-11-07/selected_stations.csv --sensors 2933 2934 12023512 --date-from 2026-11-01 --date-to 2026-11-07 --source-reference sample-validation-ced61d7 --report data/database/import_report.json
 ```
 
 For Git Bash, macOS, or Linux, replace `${PWD}` with `$(pwd)` in volume arguments.
@@ -124,11 +124,13 @@ may already have succeeded.
 
 ## Validation scope
 
-The committed fixture contains 21 real observations for CHI_COM, CHI_SP, and
-CHI_WASH during November 1-7, 2026. It is deliberately small and reuses the
-previous sample verification. It does not validate the proposed five-station,
-three-month dataset. See the [fixture provenance](../tests/fixtures/database/README.md)
-and [recorded verification results](database_validation.json).
+The database-loading tests reuse the verified seven-day OpenAQ sample,
+containing 21 observations across CHI_COM, CHI_SP, and CHI_WASH from
+November 1–7, 2026. The sample supports regression testing independently
+of the five-station winter analysis.
+
+See the [sample provenance](../data/samples/2026-11-01_2026-11-07/README.md)
+and [recorded verification results](validation/database_validation.json).
 
 All three sensors have seven dates. The existing four review cases remain:
 three November 1 DST coverage inconsistencies and CHI_SP's November 3 partial

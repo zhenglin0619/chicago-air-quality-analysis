@@ -11,7 +11,12 @@ from pathlib import Path
 from chicago_air_quality.database import load
 
 
-FIXTURE = Path(__file__).parent / 'fixtures' / 'database'
+FIXTURE = (
+    Path(__file__).resolve().parents[1]
+    / 'data'
+    / 'samples'
+    / '2026-11-01_2026-11-07'
+)
 
 
 class DatabaseTests(unittest.TestCase):

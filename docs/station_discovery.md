@@ -28,7 +28,5 @@ docker run --rm --env-file .env -v "${PWD}/data:/app/data" -v "${PWD}/logs:/app/
 If Docker cannot connect, start Docker Desktop. If `.env` or `Dockerfile` is
 missing, check the working directory. If API authentication or a response fails,
 inspect the local error and confirm the key without printing or sharing it.
-PR #5's proposed discovery safety changes are separate from this local analysis
-work; they are not silently merged by following these instructions.
 
 For the current reproducible analysis, return to the [main workflow](running.md).

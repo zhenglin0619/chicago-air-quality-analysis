@@ -31,12 +31,12 @@ All 90 repository tests passed in that environment. All seven PNG figures were
 visually inspected, and the report's local image/file links and provenance
 hashes were checked.
 
-All eight CSV exports agree with the [historical snapshot](../winter_75/)
+All eight CSV exports agree with the [historical snapshot](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75)
 on scientific fields, within relative tolerance 1e-11 and absolute tolerance
 1e-10. New import batch references differ, and 11 correlation entries have only
 floating-point representation differences. The changed chart style and two
 additional figures do not change the numerical findings. Historical files are
-retained unchanged.
+preserved in the v1.0.0 release.
 
 See `publication_comparison.json` for the source base, method, per-file
 comparisons and standalone verification, `verification.json` for record and
@@ -44,4 +44,4 @@ plot checks, and `provenance.json` for input, code and generated-output hashes.
 The generated-code hashes include the report readiness wording correction.
 
 Future runs should write to a fresh local working directory, not overwrite this
-snapshot. SVGs are provided for reuse in the final presentation.
+snapshot. SVG files are provided for scalable visualization and reuse.

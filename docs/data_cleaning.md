@@ -5,15 +5,14 @@ For the completed five-station, 90-day data preparation step, use
 [three-month cleaning](three_month_cleaning.md). Its primary threshold is explicitly
 set to 75%; the CLI's historical default remains 100% for backward compatibility.
 
-This step creates an analysis-eligible subset from the existing three-sensor,
-November 1-7, 2026 pilot. It does not modify concentrations or the source tables.
-It is a reproducible cleaning procedure, not a completed three-month dataset or
-a scientific analysis. The final stations, research period, and quality policy
-remain team decisions. PR #5 was still open when this branch was created; this
-implementation uses the merged pilot and database loader and does not depend on
-or merge that PR's completeness changes.
+The seven-day pilot covers three monitoring stations from November 1–7,
+2026. It provides a reproducible example of data quality validation,
+including partial coverage and daylight saving time transitions.
 
-## Provisional policy: `pilot-conservative-v1`
+The cleaning procedure preserves original concentrations and source
+tables while producing a separate analysis-eligible dataset.
+
+## Data Quality Policy — `pilot-conservative-v1`
 
 The default minimum API coverage is **100%**, a conservative experimental choice,
 not a regulatory threshold or an agreed final team policy. `--min-coverage` is
@@ -171,7 +170,7 @@ excluded under the provisional 100% rule because reported coverage is 75%
 versioned/configured policy may permit it after team agreement.
 
 All 37 offline tests passed (15 cleaning tests and 22 existing regressions).
-See [recorded verification](cleaning_validation.json) for hashes, dispositions,
+See [recorded verification](validation/cleaning_validation.json) for hashes, dispositions,
 and byte-identical repeat-export evidence. There are no unresolved implementation mismatches in
 the tested pilot. Remaining data decisions are the three DST cases, the final
 coverage policy, final sensors and dates, and verification of the eventual full

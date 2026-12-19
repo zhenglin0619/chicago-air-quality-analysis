@@ -12,10 +12,12 @@ unit, concentration, metadata, interval and time-boundary checks. The saved samp
 has 428 full-coverage rows, 21 rows with 23/24 observations and one with 22/24.
 Its minimum reported coverage is 92%; acceptance is not measurement certification.
 
-This follows the existing README research questions and the station/period choice
-from PR #2, with PR #5's completeness convention and PR #7's independently checked
-preparation. Preparation and analysis are merged into `develop`. Use the current [run guide](running.md) for
-execution commands and the reproduction record below for historical validation.
+The analysis uses a fixed winter monitoring period, a consistent coverage
+policy, and independently verified data preparation.
+
+See the [run guide](running.md) for execution instructions and the
+[three-month cleaning methodology](three_month_cleaning.md) for data
+quality decisions and validation procedures.
 
 ## SQL selection and summaries
 
@@ -150,13 +152,11 @@ Numerical CSVs retain precision; displayed concentrations use two decimal places
 New CSVs have a UTF-8 BOM for Excel. Never edit the checksummed source files to
 correct display issues. The report must stay beside its image files.
 
-## Limits and readiness
+## Limitations
 
-The scoped exploratory questions now have statistics, visuals, interpretation and
-source-based cross-checks. This is a complete descriptive analysis for the agreed
-five-monitor winter sample, not completion of the entire course project. See the
-[project implementation status](../README.md#implementation-status) for current
-DAG and presentation readiness.
+The analysis provides descriptive statistics, visualizations, and
+independent source-based validation for five Chicago-area monitors
+during a single winter period.
 
 The monitors are not a representative Chicago-wide sample; three winter months do
 not establish annual or seasonal patterns. Daily means hide short peaks. PM2.5 is

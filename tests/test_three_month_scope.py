@@ -1,12 +1,15 @@
-"""Enforce a bounded collection scope before any API request."""
+"""Validate collection scope, offline replay, and winter data quality."""
 
-import sys
 import sqlite3
 import tempfile
 import unittest
+from argparse import Namespace
 from pathlib import Path
 
-from chicago_air_quality.collection.winter import validate_scope
+import pandas as pd
+
+from chicago_air_quality.collection.winter import collect, validate_scope
+from chicago_air_quality.completeness import analyze
 from chicago_air_quality.database import load
 from chicago_air_quality.quality import clean
 from chicago_air_quality.verification.cleaning import verify
@@ -28,6 +31,38 @@ class ThreeMonthScopeTests(unittest.TestCase):
         for sensors in [[], [2933, 2933], [0], list(range(1, 7))]:
             with self.assertRaises(ValueError):
                 validate_scope('2025-12-01', '2026-02-28', sensors)
+
+    def test_replay_regenerates_completeness_input(self):
+        """Verify that offline replay regenerates the completeness export."""
+        snapshot = (
+            Path(__file__).resolve().parents[1]
+            / 'data/samples/2025-12-01_2026-02-28'
+        )
+        sensors = [2933, 2070, 2934, 3277, 2087664]
+        start, end = '2025-12-01', '2026-02-28'
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = collect(
+                Namespace(
+                    start=start,
+                    end=end,
+                    sensors=sensors,
+                    replay=snapshot,
+                    output_dir=Path(tmp) / 'replay',
+                )
+            )
+
+            rows = pd.read_csv(output / 'daily_measurements.csv')
+            self.assertEqual(len(rows), 450)
+
+            for threshold, expected in [(75, 100.0), (100, 95.1)]:
+                with self.subTest(threshold=threshold):
+                    _, windows, _ = analyze(
+                        rows.copy(), sensors, start, end, threshold
+                    )
+                    self.assertEqual(
+                        windows['average_pct'].tolist(), [expected]
+                    )
 
     def test_committed_three_month_snapshot_end_to_end(self):
         snapshot = Path(__file__).resolve().parents[1] / 'data/samples/2025-12-01_2026-02-28'

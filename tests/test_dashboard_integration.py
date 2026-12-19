@@ -1,6 +1,7 @@
 """Exercise the public Daily/Hourly entry point offline with synthetic hourly data."""
 
 import importlib.util
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -20,6 +21,12 @@ SNAPSHOT = ROOT / 'data/samples/2025-12-01_2026-02-28'
 AVAILABLE = (importlib.util.find_spec('streamlit') and importlib.util.find_spec('plotly')
              and (ROOT / 'dashboard/app.py').is_file()
              and (ROOT / DEFAULT_RESULTS / 'daily_values.csv').is_file())
+
+if os.getenv("REQUIRE_DASHBOARD_TESTS") == "1" and not AVAILABLE:
+    raise RuntimeError(
+        "Dashboard tests require Streamlit, Plotly, "
+        "dashboard/app.py and daily_values.csv"
+    )
 
 
 @unittest.skipUnless(AVAILABLE, 'requires dashboard dependencies, app and saved daily exports')
@@ -63,7 +70,7 @@ class IntegratedDashboardTests(unittest.TestCase):
         for key, value in state.items():
             app.session_state[key] = value
         app.run()
-        self.assertFalse(app.exception, [(e.value, e.stack_trace) for e in app.exception])
+        self.assert_ok(app)
         return app
 
     def assert_ok(self, app):
@@ -76,6 +83,15 @@ class IntegratedDashboardTests(unittest.TestCase):
     def hourly(self, source='CSV', **state):
         return self.app(data_frequency='Hourly', hourly_source=source,
                         hourly_csv=str(self.csv), hourly_database=str(self.database), **state)
+
+    def test_daily_coverage_filter_updates_station_days(self):
+        app = self.app()
+        self.assertEqual(self.metric(app, 'Station-days'), '450')
+
+        app.slider(key='daily_coverage').set_value(100).run()
+        self.assert_ok(app)
+
+        self.assertEqual(self.metric(app, 'Station-days'), '428')
 
     def test_daily_chart_gallery_and_single_station_selection(self):
         app = self.app()
