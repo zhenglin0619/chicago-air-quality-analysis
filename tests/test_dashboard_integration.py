@@ -85,6 +85,23 @@ class IntegratedDashboardTests(unittest.TestCase):
         return self.app(data_frequency='Hourly', hourly_source=source,
                         hourly_csv=str(self.csv), hourly_database=str(self.database), **state)
 
+    def test_public_demo_uses_only_committed_daily_data(self):
+        app = self.AppTest.from_file(str(ROOT / "dashboard/public.py"), default_timeout=60)
+        app.session_state["data_frequency"] = "Hourly"
+        app.session_state["daily_results"] = "unavailable"
+        app.session_state["station_metadata"] = "unavailable"
+        app.run()
+        self.assert_ok(app)
+        self.assertFalse(app.text_input)
+        self.assertNotIn("Data frequency", [w.label for w in app.selectbox])
+        self.assertEqual(self.metric(app, "Station-days"), "450")
+        self.assertEqual(self.metric(app, "Calendar days"), "90")
+        app.slider(key="daily_coverage").set_value(100).run()
+        self.assert_ok(app)
+        self.assertEqual(self.metric(app, "Station-days"), "428")
+        self.assertEqual(self.metric(app, "Shared dates · 100%"), "71")
+        self.assertFalse(app.text_input)
+
     def test_study_intro_and_daily_fallback(self):
         app = self.app(data_frequency="Hourly", hourly_source="CSV",
                        hourly_csv=str(self.csv.parent / "missing.csv"))
