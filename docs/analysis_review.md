@@ -116,7 +116,7 @@ checkout.
 
 The maintained findings and current result snapshot are available in
 [analysis_insights.md](analysis_insights.md) and [results/winter_75_final](results/winter_75_final/).
-The historical snapshot remains in [results/winter_75](results/winter_75/).
+The [historical snapshot](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75) is available in the v1.0.0 release.
 The JSON reproduction record retains original environment details and hashes;
 local paths and publication notes in that record are historical context, not
 current setup instructions.

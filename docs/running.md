@@ -335,9 +335,9 @@ retained for reproducibility rather than a second manually maintained narrative.
 The current `docs/results/winter_75_final/` snapshot contains all seven figures in
 PNG and SVG, the report, CSVs and verification evidence. Its publication
 comparison records a fresh source replay and numerical agreement with the
-historical snapshot. The original five-PNG `docs/results/winter_75/` directory
-and older reproduction records are preserved. Ordinary reruns use new ignored
-working directories; they do not overwrite either published snapshot.
+historical snapshot. The [original five-figure snapshot](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75)
+is archived in the v1.0.0 release. Ordinary reruns write to ignored local
+working directories to preserve the published results.
 
 ## Automated checks
 

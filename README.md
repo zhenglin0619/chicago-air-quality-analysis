@@ -87,19 +87,19 @@ alternative requiring your own OpenAQ API key. Follow the
 ```text
 chicago-air-quality-analysis/
 ├── src/chicago_air_quality/   # Reusable collection, database, quality and analysis code
-│   ├── collection/           # Station discovery and measurement collection
-│   ├── verification/         # Independent source-based checks
-│   └── sql/basic_analysis/   # Installed SQL query resources
-├── scripts/                  # Command-line entry points into the package
-├── dags/                     # Airflow pipeline orchestration
-├── dashboard/                # Streamlit app
-├── data/samples/             # Committed API snapshots for replay and tests
-├── docs/                     # Methods, architecture and run instructions
-│   └── results/             # Current seven-figure snapshot and historical evidence
-├── tests/                    # Offline regression tests and fixtures
-├── Dockerfile                # Pipeline environment
-├── Dockerfile.airflow        # Airflow environment
-└── docker-compose.yml        # Local Airflow service
+│   ├── collection/            # Station discovery and measurement collection
+│   ├── verification/          # Independent source-based checks
+│   └── sql/basic_analysis/    # Installed SQL query resources
+├── scripts/                   # Command-line entry points into the package
+├── dags/                      # Airflow pipeline orchestration
+├── dashboard/                 # Streamlit app
+├── data/samples/              # Committed API snapshots for replay and tests
+├── docs/                      # Methods, architecture and run instructions
+│   └── results/               # Verified analysis results and visualizations
+├── tests/                     # Offline regression tests and fixtures
+├── Dockerfile                 # Pipeline environment
+├── Dockerfile.airflow         # Airflow environment
+└── docker-compose.yml         # Local Airflow service
 ```
 
 Generated databases, logs and working outputs stay in ignored local directories.
@@ -124,8 +124,8 @@ CSV exports match the historical scientific values within the stated numerical
 tolerance. Import batch references differ, and 11 correlation values have only
 floating-point representation differences. See its
 [publication comparison](docs/results/winter_75_final/publication_comparison.json).
-The original `docs/results/winter_75/` five-PNG snapshot and historical reproduction
-records are preserved. The Daily dashboard defaults to the current snapshot.
+The [original five-figure snapshot](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75)
+is archived in the v1.0.0 release. The Daily dashboard defaults to the current snapshot.
 [Analysis insights](docs/analysis_insights.md) is the maintained interpretation;
 `findings.md` beside a generated report is its automatic summary.
 

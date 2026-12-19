@@ -15,7 +15,7 @@ follow the methods or execution path you need.
 | [Architecture](architecture.md) | Package responsibilities, data flow, SQLite layers and Airflow tasks |
 | [Run and reproduce](running.md) | Docker pipeline, Streamlit, Airflow, local development and checks |
 | [Current results](results/winter_75_final/) | HTML report, seven PNGs and SVGs, CSVs, verification and publication comparison |
-| [Historical results](results/winter_75/) | Original five-PNG snapshot and historical verification evidence |
+| [Historical results](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75) | Original analysis results and verification evidence archived in v1.0.0 |
 
 GitHub displays HTML source. To view the saved `report.html` as a page,
 download the result directory and open it locally with its adjacent images.

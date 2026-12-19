@@ -118,7 +118,7 @@ the repository root. See [run and reproduction instructions](running.md).
 | `data/workflow/`, `data/airflow_runs/` | Ignored local pipeline runs |
 | `data/database/`, `data/cleaning/`, `data/analysis/` | Ignored generated databases and working outputs |
 | `docs/results/winter_75_final/` | Current seven-figure report, PNG/SVG exports, CSVs and verification evidence; Daily dashboard default |
-| `docs/results/winter_75/` | Preserved historical five-PNG snapshot and verification evidence |
+| [v1.0.0 archive](https://github.com/zhenglin0619/chicago-air-quality-analysis/tree/v1.0.0/docs/results/winter_75) | Historical analysis results and verification evidence |
 | `docs/analysis_insights.md` | Maintained research interpretation |
 
 Current analysis code and the current curated snapshot both contain seven figures
